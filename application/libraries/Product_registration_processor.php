@@ -657,7 +657,7 @@ class Product_registration_processor {
 		return $tab;
 	}
 
-	public function assign_factory_barcode($factory_name, $barcode_type, array $reserved_barcodes = array())
+	public function assign_factory_barcode($factory_name, $barcode_type, array $reserved_barcodes = array(), $gs1_ai = '')
 	{
 		$this->CI->load->helper('barcode');
 		$this->CI->load->model('organization_model');
@@ -684,6 +684,19 @@ class Product_registration_processor {
 		foreach ($this->CI->product_model->get_barcodes_by_organization((int) $organization['id']) as $product)
 		{
 			$barcodes[] = $product['barcode_1d'];
+		}
+
+		$type_key = barcode_normalize_1d_type($barcode_type);
+		$gs1_ai = trim((string) $gs1_ai);
+
+		if ($type_key === 'gs1128' && $gs1_ai !== '')
+		{
+			if ($gs1_ai !== '8017' && $gs1_ai !== '8018')
+			{
+				return array('error' => 'ai');
+			}
+
+			return $this->assign_gsrn_barcode($prefix, $gs1_ai, $barcodes);
 		}
 
 		foreach ($barcodes as $barcode)
@@ -715,6 +728,41 @@ class Product_registration_processor {
 			'error'   => NULL,
 			'barcode' => $barcode,
 			'body'    => $body,
+		);
+	}
+
+	protected function assign_gsrn_barcode($prefix, $ai, array $barcodes)
+	{
+		$used = array();
+
+		foreach ($barcodes as $barcode)
+		{
+			$service_number = barcode_gsrn_service_reference($barcode, $prefix);
+
+			if ($service_number !== NULL)
+			{
+				$used[$service_number] = TRUE;
+			}
+		}
+
+		$next = barcode_next_service_reference($used);
+
+		if ($next === NULL)
+		{
+			return array('error' => 'full');
+		}
+
+		$barcode = barcode_format_gsrn($ai, $prefix, $next);
+
+		if ($barcode === NULL)
+		{
+			return array('error' => 'type');
+		}
+
+		return array(
+			'error'   => NULL,
+			'barcode' => $barcode,
+			'body'    => substr($barcode, strlen($ai) + 2, -1),
 		);
 	}
 

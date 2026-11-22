@@ -744,12 +744,14 @@ class Product_registration extends AuthenticatedController {
 			}
 		}
 
-		$result = $this->product_registration_processor->assign_factory_barcode($factory_name, $barcode_type, $reserved);
+		$gs1_ai = trim((string) $this->input->post('gs1_ai', FALSE));
+		$result = $this->product_registration_processor->assign_factory_barcode($factory_name, $barcode_type, $reserved, $gs1_ai);
 		$messages = array(
 			'factory' => app_line('reg_factory_not_registered'),
 			'prefix'  => app_line('reg_auto_assign_no_prefix'),
 			'full'    => app_line('reg_auto_assign_full'),
 			'type'    => app_line('reg_auto_assign_unsupported'),
+			'ai'      => app_line('reg_gs1_ai_required'),
 		);
 
 		if ( ! empty($result['error']))
@@ -1772,7 +1774,14 @@ class Product_registration extends AuthenticatedController {
 
 			$cells = $info['cells'] ?? array();
 			$factory_name = isset($cells[22]) ? trim((string) $cells[22]) : '';
-			$result = $this->product_registration_processor->assign_factory_barcode($factory_name, 'EAN-13', $reserved);
+			$assign_type = $this->item_barcode_1d_type($info);
+
+			if ($assign_type === '')
+			{
+				$assign_type = 'EAN-13';
+			}
+
+			$result = $this->product_registration_processor->assign_factory_barcode($factory_name, $assign_type, $reserved);
 			$messages = array(
 				'factory' => app_line('reg_factory_not_registered'),
 				'prefix'  => app_line('reg_auto_assign_no_prefix'),
@@ -1790,7 +1799,7 @@ class Product_registration extends AuthenticatedController {
 				);
 			}
 
-			$info = $this->write_barcode_cells($info, $result['barcode'], 'EAN-13');
+			$info = $this->write_barcode_cells($info, $result['barcode'], $assign_type);
 
 			if ($info === NULL)
 			{
@@ -1835,10 +1844,11 @@ class Product_registration extends AuthenticatedController {
 					'done'                 => FALSE,
 					'registration_status'  => $registration_status,
 					'assigned' => array(array(
-						'id'         => (int) $item['id'],
-						'barcode'    => $result['barcode'],
-						'barcode_2d' => $qr_content,
-						'status'     => 'approved',
+						'id'              => (int) $item['id'],
+						'barcode'         => $result['barcode'],
+						'barcode_1d_type' => $assign_type,
+						'barcode_2d'      => $qr_content,
+						'status'          => 'approved',
 					)),
 					'cleared'  => array(),
 					'warned'   => array(),

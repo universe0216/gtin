@@ -44,8 +44,9 @@ $books_children = array(
 );
 
 $tools_children = array(
-	'tools_verify_checksum' => array('label' => app_line('nav_verify_checksum'), 'url' => site_url('tools/verify_checksum')),
-	'tools_data_patch'      => array('label' => app_line('nav_data_patch'), 'url' => site_url('data_patch'), 'admin' => TRUE),
+	'tools_verify_checksum'    => array('label' => app_line('nav_verify_checksum'), 'url' => site_url('tools/verify_checksum')),
+	'tools_barcode_generator'  => array('label' => app_line('nav_barcode_generator'), 'url' => site_url('tools/barcode_generator')),
+	'tools_data_patch'         => array('label' => app_line('nav_data_patch'), 'url' => site_url('data_patch'), 'admin' => TRUE),
 );
 
 $production_active = isset($production_children[$nav_active]);

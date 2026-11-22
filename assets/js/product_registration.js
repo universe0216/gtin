@@ -2042,8 +2042,16 @@
 		'</select>';
 
 		if (field === 'barcode_1d_type' && editable) {
+			const showAi = normalizeBarcodeType(value) === 'gs1128';
+
 			return '<div class="procedure-barcode-value-control">' +
 				select +
+				'<select class="form-select form-select-sm procedure-detail-info-input procedure-gs1-ai-select' + (showAi ? '' : ' d-none') + '"' +
+					' aria-label="' + escapeAttr(t('reg_gs1_ai')) + '">' +
+					'<option value="">' + escapeHtml(t('reg_gs1_ai')) + '</option>' +
+					'<option value="8017">8017</option>' +
+					'<option value="8018">8018</option>' +
+				'</select>' +
 				'<button type="button" class="btn btn-sm btn-outline-primary procedure-barcode-auto-assign">' +
 					escapeHtml(t('reg_auto_assign')) +
 				'</button>' +
@@ -2257,10 +2265,33 @@
 		});
 	}
 
+	function syncGs1AiSelector(typeInput) {
+		if (!typeInput) {
+			return;
+		}
+
+		const wrap = typeInput.closest('.procedure-barcode-value-control');
+		const aiSelect = wrap ? wrap.querySelector('.procedure-gs1-ai-select') : null;
+
+		if (!aiSelect) {
+			return;
+		}
+
+		const show = normalizeBarcodeType(typeInput.value) === 'gs1128';
+
+		aiSelect.classList.toggle('d-none', !show);
+
+		if (!show) {
+			aiSelect.value = '';
+		}
+	}
+
 	function autoAssignBarcode(button) {
 		const typeInput = barcodeFieldInput('barcode_1d_type');
 		const valueInput = barcodeFieldInput('barcode_1d');
 		const barcodeType = typeInput ? typeInput.value.trim() : '';
+		const aiSelect = typeInput ? typeInput.parentElement.querySelector('.procedure-gs1-ai-select') : null;
+		const gs1Ai = aiSelect ? aiSelect.value : '';
 
 		if (!valueInput || !activeDetail) {
 			return;
@@ -2274,11 +2305,20 @@
 			return;
 		}
 
+		if (normalizeBarcodeType(barcodeType) === 'gs1128' && gs1Ai !== '8017' && gs1Ai !== '8018') {
+			showAlert({
+				message: t('reg_gs1_ai_required'),
+				variant: 'danger',
+			});
+			return;
+		}
+
 		const itemId = valueInput.getAttribute('data-item-id');
 		const saveKey = (itemId || '') + ':barcode_1d';
 		const formData = new FormData();
 
 		formData.append('barcode_1d_type', barcodeType);
+		formData.append('gs1_ai', gs1Ai);
 		reservedBarcodes(itemId).forEach(function (barcode) {
 			formData.append('reserved[]', barcode);
 		});
@@ -3374,6 +3414,7 @@
 		if (typeInput && typeInput.getAttribute('data-item-id') === String(itemId)) {
 			typeInput.value = typeValue;
 			typeInput.setAttribute('data-saved-value', typeValue);
+			syncGs1AiSelector(typeInput);
 		}
 
 		if (valueInput && valueInput.getAttribute('data-item-id') === String(itemId)) {
@@ -3409,11 +3450,13 @@
 		const payload = data || {};
 
 		(payload.assigned || []).forEach(function (item) {
-			applyBarcodeFieldLocally(registrationId, item.id, 'barcode_1d_type', 'EAN-13');
+			const assignedType = item.barcode_1d_type || 'EAN-13';
+
+			applyBarcodeFieldLocally(registrationId, item.id, 'barcode_1d_type', assignedType);
 			applyBarcodeFieldLocally(registrationId, item.id, 'barcode_1d', item.barcode);
 			applyBarcodeFieldLocally(registrationId, item.id, 'barcode_2d_type', 'QR');
 			applyBarcodeFieldLocally(registrationId, item.id, 'barcode_2d', item.barcode_2d || '');
-			syncOpenBarcodeInputs(item.id, 'EAN-13', item.barcode);
+			syncOpenBarcodeInputs(item.id, assignedType, item.barcode);
 			syncOpenBarcode2dInputs(item.id, 'QR', item.barcode_2d || '');
 
 			const rowIndex = rowIndexForItem(registrationId, item.id);
@@ -3480,6 +3523,23 @@
 	}
 
 	const AUTO_PROCESS_STEP_MS = 100;
+	const autoProcessRuns = new Map();
+
+	function autoProcessButton(registrationId) {
+		return document.querySelector('.product-registration-tab-auto-process-btn[' + ID_ATTR + '="' + registrationId + '"]');
+	}
+
+	function setAutoProcessButtonRunning(button, running) {
+		if (!button) {
+			return;
+		}
+
+		button.setAttribute('data-auto-process-state', running ? 'running' : 'idle');
+		button.classList.toggle('btn-outline-danger', running);
+		button.classList.toggle('btn-outline-secondary', !running);
+		button.innerHTML = '<i class="fas ' + (running ? 'fa-stop' : 'fa-barcode') + ' me-1"></i> ' +
+			escapeHtml(t(running ? 'reg_auto_process_stop' : 'reg_auto_process'));
+	}
 
 	function wait(ms) {
 		return new Promise(function (resolve) {
@@ -3521,10 +3581,12 @@
 		let clearedCount = 0;
 		let warnedCount = 0;
 		let step = 0;
+		const run = { stop: false };
 
-		button.disabled = true;
+		autoProcessRuns.set(String(registrationId), run);
+		setAutoProcessButtonRunning(button, true);
 
-		function finish() {
+		function finish(stopped) {
 			if (assignedCount) {
 				showToast(t('reg_auto_process_done').replace('%d', String(assignedCount)), 'success');
 			}
@@ -3541,18 +3603,28 @@
 				showToast(t('reg_auto_process_cleared'), 'success');
 			}
 
-			if (!assignedCount && !approvedCount && !rejectedCount && !clearedCount && !warnedCount) {
-				showToast(t('reg_auto_process_none'), 'success');
-			}
-
 			if (warnedCount) {
 				showToast(t('reg_auto_process_similar').replace('%d', String(warnedCount)), 'success');
+			}
+
+			if (stopped) {
+				showToast(t('reg_auto_process_stopped'), 'success');
+				return;
+			}
+
+			if (!assignedCount && !approvedCount && !rejectedCount && !clearedCount && !warnedCount) {
+				showToast(t('reg_auto_process_none'), 'success');
 			}
 		}
 
 		function next() {
+			if (run.stop) {
+				finish(true);
+				return Promise.resolve();
+			}
+
 			if (step >= maxSteps) {
-				finish();
+				finish(false);
 				return Promise.resolve();
 			}
 
@@ -3564,7 +3636,7 @@
 				const data = result.data || {};
 
 				if (data.done) {
-					finish();
+					finish(false);
 					return;
 				}
 
@@ -3577,24 +3649,40 @@
 					rejectedCount += (data.rejected || []).length;
 					clearedCount += (data.cleared || []).length;
 					warnedCount += (data.warned || []).length;
+
+					if (run.stop) {
+						finish(true);
+						return;
+					}
+
 					return wait(AUTO_PROCESS_STEP_MS).then(next);
 				});
 			});
 		}
 
 		return next().catch(function (error) {
-			applyAutoProcessResult(registrationId, autoProcessPayload(error));
-			showAlert({
-				message: error.message || t('reg_barcode_save_failed'),
-				variant: 'danger',
-			});
+			if (!run.stop) {
+				applyAutoProcessResult(registrationId, autoProcessPayload(error));
+				showAlert({
+					message: error.message || t('reg_barcode_save_failed'),
+					variant: 'danger',
+				});
+			}
 		}).finally(function () {
-			button.disabled = false;
+			autoProcessRuns.delete(String(registrationId));
+			setAutoProcessButtonRunning(autoProcessButton(registrationId) || button, false);
 		});
 	}
 
 	function confirmAutoProcess(button) {
 		const registrationId = button.getAttribute(ID_ATTR);
+		const run = autoProcessRuns.get(String(registrationId));
+
+		if (run) {
+			run.stop = true;
+			return;
+		}
+
 		const tab = tabData.get(String(registrationId));
 
 		showConfirm({
@@ -4447,6 +4535,10 @@
 
 			if (field === 'barcode_1d_type' || field === 'barcode_2d_type') {
 				syncBarcodeTabFromFields();
+			}
+
+			if (field === 'barcode_1d_type') {
+				syncGs1AiSelector(input);
 			}
 		});
 	}

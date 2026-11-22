@@ -135,6 +135,16 @@ function barcode_1d_checksum_valid($type, $value)
 				return barcode_gs1_check_valid($matches[1]);
 			}
 
+			if (preg_match('/^\((?:8017|8018)\)(\d{18})$/', $value, $matches))
+			{
+				return barcode_gs1_check_valid($matches[1]);
+			}
+
+			if (preg_match('/^(?:8017|8018)(\d{18})$/', $value, $matches))
+			{
+				return barcode_gs1_check_valid($matches[1]);
+			}
+
 			if (preg_match('/^\d{8}$|^\d{12}$|^\d{13}$|^\d{14}$/', $value))
 			{
 				return barcode_gs1_check_valid($value);
@@ -535,6 +545,65 @@ function barcode_item_reference($barcode, $prefix)
 }
 
 /**
+ * GSRN for AI 8017 or 8018: (AI) + company prefix + service number + check digit.
+ */
+function barcode_format_gsrn($ai, $prefix, $service_number)
+{
+	$ai = (string) $ai;
+	$prefix = preg_replace('/\D/', '', (string) $prefix);
+	$service_length = 17 - strlen($prefix);
+
+	if (($ai !== '8017' && $ai !== '8018') || $service_length < 1)
+	{
+		return NULL;
+	}
+
+	$max = (int) str_repeat('9', $service_length);
+	$service_number = (int) $service_number;
+
+	if ($service_number < 1 || $service_number > $max)
+	{
+		return NULL;
+	}
+
+	$data = $prefix.str_pad((string) $service_number, $service_length, '0', STR_PAD_LEFT);
+
+	return '('.$ai.')'.$data.barcode_gs1_check_digit($data);
+}
+
+/**
+ * Service number inside a GSRN that starts with this company prefix.
+ */
+function barcode_gsrn_service_reference($barcode, $prefix)
+{
+	$prefix = preg_replace('/\D/', '', (string) $prefix);
+	$barcode = trim((string) $barcode);
+	$service_length = 17 - strlen($prefix);
+
+	if ($prefix === '' || $barcode === '' || $service_length < 1)
+	{
+		return NULL;
+	}
+
+	$pattern = '/\((?:8017|8018)\)('.$prefix.'\d{'.$service_length.'}\d)/';
+
+	if (preg_match($pattern, $barcode, $matches))
+	{
+		return (int) substr($matches[1], strlen($prefix), $service_length);
+	}
+
+	$digits = preg_replace('/\D/', '', $barcode);
+	$raw = '/(?:8017|8018)('.$prefix.'\d{'.$service_length.'}\d)/';
+
+	if (preg_match($raw, $digits, $matches))
+	{
+		return (int) substr($matches[1], strlen($prefix), $service_length);
+	}
+
+	return NULL;
+}
+
+/**
  * Lowest unused item reference from 001 through 999.
  */
 function barcode_next_item_reference(array $used_refs)
@@ -545,6 +614,26 @@ function barcode_next_item_reference(array $used_refs)
 		{
 			return $item_reference;
 		}
+	}
+
+	return NULL;
+}
+
+/**
+ * Lowest unused GSRN service number. The 9-digit prefix leaves 8 digits.
+ */
+function barcode_next_service_reference(array $used_refs)
+{
+	$service_number = 1;
+
+	while ($service_number <= 99999999)
+	{
+		if (empty($used_refs[$service_number]))
+		{
+			return $service_number;
+		}
+
+		$service_number++;
 	}
 
 	return NULL;
@@ -586,4 +675,155 @@ function barcode_format_assigned($type_key, $body12)
 		default:
 			return NULL;
 	}
+}
+
+/**
+ * Digits before the check digit for a generator type. Zero means the start number is used as written.
+ */
+function barcode_generator_body_length($type)
+{
+	$lengths = array(
+		'gs1128'  => 17,
+		'ean13'   => 12,
+		'itf14'   => 13,
+		'code128' => 0,
+		'code39'  => 0,
+	);
+	$key = barcode_normalize_1d_type($type);
+
+	return isset($lengths[$key]) ? $lengths[$key] : NULL;
+}
+
+/**
+ * Next decimal string of the same width, or one digit longer after 999...
+ */
+function barcode_increment_digits($digits)
+{
+	$digits = (string) $digits;
+	$length = strlen($digits);
+	$index = $length - 1;
+
+	while ($index >= 0)
+	{
+		if ($digits[$index] !== '9')
+		{
+			$digits[$index] = chr(ord($digits[$index]) + 1);
+
+			return $digits;
+		}
+
+		$digits[$index] = '0';
+		$index--;
+	}
+
+	return '1'.$digits;
+}
+
+/**
+ * Sequential barcode symbols starting at a number.
+ * GS1-128 produces (AI) + 17 digits + check digit.
+ */
+function barcode_generator_symbols($type, $ai, $start, $count)
+{
+	$key = barcode_normalize_1d_type($type);
+	$start = preg_replace('/\D/', '', (string) $start);
+	$count = (int) $count;
+	$ai = trim((string) $ai);
+	$length = barcode_generator_body_length($type);
+
+	if ($length === NULL)
+	{
+		return array('error' => 'type');
+	}
+
+	if ($count < 1)
+	{
+		return array('error' => 'count');
+	}
+
+	if ($count > 1000)
+	{
+		return array('error' => 'limit');
+	}
+
+	if ($start === '')
+	{
+		return array('error' => 'start');
+	}
+
+	if ($key === 'gs1128' && $ai !== '8017' && $ai !== '8018')
+	{
+		return array('error' => 'ai');
+	}
+
+	if ($length > 0 && strlen($start) !== $length)
+	{
+		return array('error' => 'length');
+	}
+
+	if ($length === 0 && strlen($start) > 48)
+	{
+		return array('error' => 'length');
+	}
+
+	$symbols = array();
+	$body = $start;
+
+	for ($index = 0; $index < $count; $index++)
+	{
+		if ($key === 'gs1128')
+		{
+			$check = barcode_gs1_check_digit($body);
+			$number = $body.$check;
+			$barcode = '('.$ai.')'.$number;
+		}
+		elseif ($key === 'ean13' || $key === 'itf14')
+		{
+			$check = barcode_gs1_check_digit($body);
+			$number = $body.$check;
+			$barcode = $number;
+		}
+		else
+		{
+			$check = '';
+			$number = $body;
+			$barcode = $body;
+		}
+
+		$symbols[] = array(
+			'barcode' => $barcode,
+			'number'  => $number,
+			'check'   => $check,
+		);
+
+		if ($index + 1 === $count)
+		{
+			break;
+		}
+
+		$next = barcode_increment_digits($body);
+
+		if ($length > 0 && strlen($next) !== $length)
+		{
+			return array('error' => 'range');
+		}
+
+		$body = $next;
+	}
+
+	return array(
+		'symbols'  => $symbols,
+		'type_key' => $key,
+		'ai'       => $ai,
+	);
+}
+
+/**
+ * File name for one generated barcode image.
+ */
+function barcode_generator_filename($barcode)
+{
+	$name = str_replace(array('\\', '/', ':', '*', '?', '"', '<', '>', '|'), '', (string) $barcode);
+
+	return $name === '' ? 'barcode' : $name;
 }

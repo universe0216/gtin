@@ -86,8 +86,60 @@ html[data-mdb-theme="dark"] body {
 }
 
 .tools-checksum-panel,
+.tools-generator-panel,
 .account-password-panel {
 	max-width: 36rem;
+}
+
+.tools-generator-layout {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: 1.5rem;
+}
+
+.tools-generator-preview {
+	flex: 1 1 22rem;
+	max-width: 36rem;
+	display: flex;
+	flex-direction: column;
+}
+
+.tools-generator-preview-frame {
+	flex: 1 1 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 12rem;
+	padding: 1.25rem;
+	border-radius: 0.375rem;
+}
+
+.tools-generator-preview-frame img:not([hidden]) {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}
+
+.tools-generator-style {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.75rem 1rem;
+}
+
+.tools-generator-style .form-label {
+	margin-bottom: 0.25rem;
+	font-size: 0.8125rem;
+}
+
+.tools-generator-style-font {
+	grid-column: 1 / -1;
+}
+
+.tools-generator-style input[type="color"] {
+	width: 100%;
+	height: 2.4rem;
+	padding: 0.2rem;
 }
 
 .source-management-layout {
@@ -294,7 +346,12 @@ body.modal-open .modal-backdrop.app-alert-backdrop {
 	right: 1rem;
 	bottom: auto !important;
 	left: auto;
-	z-index: 1080;
+	z-index: 2100;
+	pointer-events: none;
+}
+
+.toast-container .toast {
+	pointer-events: auto;
 }
 
 .btn-outline-primary {
@@ -2088,6 +2145,11 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 .procedure-barcode-value-control .procedure-detail-info-input,
 .procedure-barcode-1d-control .procedure-detail-info-input {
 	flex: 1 1 auto;
+}
+
+.procedure-barcode-value-control .procedure-gs1-ai-select {
+	flex: 0 0 6.75rem;
+	width: 6.75rem;
 }
 
 .procedure-barcode-auto-assign,

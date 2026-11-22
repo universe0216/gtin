@@ -88,10 +88,12 @@ class Product_registration_export {
 	protected function collect_entries($registration, $items)
 	{
 		require_once APPPATH.'libraries/Barcode_png.php';
+		require_once APPPATH.'libraries/Barcode_2d.php';
 		require_once APPPATH.'libraries/Qr_png.php';
 		require_once APPPATH.'libraries/Product_registration_doc.php';
 
 		$barcode = new Barcode_png();
+		$barcode_2d_renderer = new Barcode_2d();
 		$qr = new Qr_png();
 		$document = new Product_registration_doc();
 		$procedure_number = trim((string) ($registration['procedure_number'] ?? ''));
@@ -136,6 +138,7 @@ class Product_registration_export {
 				$factory_name = $this->factory_name($columns, $cells);
 				$standard = $this->cell($columns, $cells, array('standard'));
 				$barcode_2d = $this->cell($columns, $cells, array('2d barcode'));
+				$barcode_2d_type = $this->cell($columns, $cells, array('type of 2d barcode'));
 				$base = $this->file_part($product_name).'_'.$this->file_part($procedure_number);
 				$payload = array(
 					'ProductName'           => $product_name,
@@ -146,7 +149,7 @@ class Product_registration_export {
 					'KeepDate'              => $this->cell($columns, $cells, array('perios before expired', 'period before expired')),
 					'Barcode_1D_RegNumber'  => $barcode_value,
 					'Barcode_2D_Info'       => $barcode_2d,
-					'Barcode_2D_Category'   => $this->cell($columns, $cells, array('type of 2d barcode')),
+					'Barcode_2D_Category'   => $barcode_2d_type,
 				);
 				$entries[] = array(
 					'name' => $this->unique_name($base, 'json', $used),
@@ -162,7 +165,22 @@ class Product_registration_export {
 					);
 				}
 
-				$qr_png = $qr->png($barcode_2d !== '' ? $barcode_2d : $barcode_value);
+				$barcode_2d_png = NULL;
+
+				if ($barcode_2d !== '')
+				{
+					$barcode_2d_png = $barcode_2d_renderer->png($barcode_2d_type !== '' ? $barcode_2d_type : 'QR', $barcode_2d);
+
+					if ($barcode_2d_png !== NULL)
+					{
+						$entries[] = array(
+							'name' => $this->unique_name($base.'_2d', 'png', $used),
+							'data' => $barcode_2d_png,
+						);
+					}
+				}
+
+				$qr_png = $barcode_2d_png !== NULL ? $barcode_2d_png : $qr->png($barcode_2d !== '' ? $barcode_2d : $barcode_value);
 				$doc_base = $this->file_part($procedure_number).'_R_'.$this->file_part($factory_name, 'factory').'_'.$this->file_part($product_name);
 				$entries[] = array(
 					'name' => $this->unique_name($doc_base, 'doc', $used),
