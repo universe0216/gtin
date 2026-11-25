@@ -15,11 +15,12 @@ class Organizations extends BasicController {
 		'assets/js/organization_detail.js',
 	);
 	protected $add_url_route = 'organization_registration';
-	protected $list_search_placeholder = 'Search name, registration number, GS1 prefix, parent, phone...';
+	protected $list_search_placeholder = 'Search name, global ID, registration number, GS1 prefix, parent, phone...';
 	protected $list_empty_message = 'No organizations found.';
 	protected $list_empty_search_message = 'No organizations match your search.';
 	protected $list_columns = array(
 		array('key' => 'name', 'label' => 'Name', 'pinned' => TRUE),
+		array('key' => 'global_id', 'label' => 'Global ID'),
 		array('key' => 'reg_number', 'label' => 'Registration Number'),
 		array('key' => 'gs1_prefix', 'label' => 'GS1 Prefix'),
 		array('key' => 'parent_org', 'label' => 'Parent Organization'),
@@ -32,6 +33,7 @@ class Organizations extends BasicController {
 	protected $detail_info_fields = array(
 		array('key' => 'id', 'label' => 'ID'),
 		array('key' => 'name', 'label' => 'Name'),
+		array('key' => 'global_id', 'label' => 'Global ID'),
 		array('key' => 'reg_number', 'label' => 'Registration Number'),
 		array('key' => 'parent_org', 'label' => 'Parent Organization'),
 		array('key' => 'gs1_prefix', 'label' => 'GS1 Prefix'),
@@ -177,6 +179,63 @@ class Organizations extends BasicController {
 			}
 		}
 		unset($field);
+	}
+
+	public function create()
+	{
+		$this->auth->require_permission($this->permission_edit);
+
+		if ( ! $this->validate_fields())
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => validation_errors(' ', ' '),
+			), 422);
+		}
+
+		$global_id = trim((string) $this->input->post('global_id'));
+
+		if ($global_id === '')
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('org_global_id_required'),
+			), 422);
+		}
+
+		if ( ! ctype_digit($global_id))
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('org_global_id_invalid'),
+			), 422);
+		}
+
+		if ($this->model->global_id_taken($global_id))
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('org_global_id_taken'),
+			), 422);
+		}
+
+		$data = $this->collect_field_values();
+		$data['global_id'] = $global_id;
+		$id = $this->model->insert($data);
+
+		if ( ! $id)
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('org_create_failed'),
+			), 500);
+		}
+
+		return $this->json_response(array(
+			'success' => TRUE,
+			'message' => app_line('org_created'),
+			'data'    => $this->model->get($id),
+		));
 	}
 
 	public function valid_location($value)
@@ -562,7 +621,14 @@ class Organizations extends BasicController {
 			'updateUrl'       => site_url('organizations/update'),
 			'canEdit'         => $this->auth->can($this->permission_edit),
 			'infoFields'      => $this->localize_labeled($this->detail_info_fields),
-			'editableFields'  => $this->localize_labeled($this->fields),
+			'editableFields'  => $this->localize_labeled(array_merge(
+				array($this->global_id_field(FALSE)),
+				$this->fields
+			)),
+			'createFields'    => $this->localize_labeled(array_merge(
+				array($this->global_id_field(TRUE)),
+				$this->fields
+			)),
 			'locationNodes'   => $this->location_nodes(),
 			'readOnlyFields'  => $this->localize_labeled(array(
 				array('key' => 'id', 'label' => 'ID'),
@@ -644,5 +710,16 @@ class Organizations extends BasicController {
 	protected function location_nodes()
 	{
 		return $this->location_model->tree_nodes();
+	}
+
+	protected function global_id_field($editable)
+	{
+		return array(
+			'name'     => 'global_id',
+			'label'    => 'Global ID',
+			'type'     => 'text',
+			'required' => (bool) $editable,
+			'readonly' => ! $editable,
+		);
 	}
 }

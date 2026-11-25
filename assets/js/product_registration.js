@@ -273,23 +273,36 @@
 		];
 
 		const spreadsheetColumns = tab.columns || [];
-		const fixedNames = ['product name', 'standard'];
+		// Pin by header alias when the name ma
+		// tches, otherwise by column index.
+		const pinnedColumns = [
+			{ index: 1, aliases: ['process_number']},
+			{ index: 4, aliases: ['product name'] },
+			{ index: 5, aliases: ['standard'] }
+		];
 		const fixedIndexes = [];
-		const scrollingIndexes = [];
+		const pinnedLookup = {};
 
-		spreadsheetColumns.forEach(function (column, index) {
-			datafields.push({ name: 'c' + index, type: 'string' });
+		pinnedColumns.forEach(function (pin) {
+			const aliasIndex = findColumnIndex(spreadsheetColumns, pin.aliases || []);
+			const index = aliasIndex >= 0 ? aliasIndex : pin.index;
 
-			if (fixedNames.indexOf(normalizeColumnName(column)) !== -1) {
-				fixedIndexes.push(index);
-			} else {
-				scrollingIndexes.push(index);
+			if (typeof index !== 'number' || index < 0 || index >= spreadsheetColumns.length || pinnedLookup[index]) {
+				return;
 			}
+
+			pinnedLookup[index] = true;
+			fixedIndexes.push(index);
 		});
 
-		fixedIndexes.sort(function (left, right) {
-			return fixedNames.indexOf(normalizeColumnName(spreadsheetColumns[left]))
-				- fixedNames.indexOf(normalizeColumnName(spreadsheetColumns[right]));
+		const scrollingIndexes = [];
+
+		spreadsheetColumns.forEach(function (_, index) {
+			datafields.push({ name: 'c' + index, type: 'string' });
+
+			if (!pinnedLookup[index]) {
+				scrollingIndexes.push(index);
+			}
 		});
 
 		function pushSpreadsheetColumn(index, pinned) {
@@ -3454,10 +3467,11 @@
 
 			applyBarcodeFieldLocally(registrationId, item.id, 'barcode_1d_type', assignedType);
 			applyBarcodeFieldLocally(registrationId, item.id, 'barcode_1d', item.barcode);
-			applyBarcodeFieldLocally(registrationId, item.id, 'barcode_2d_type', 'QR');
+			const assigned2dType = item.barcode_2d_type || 'QR';
+			applyBarcodeFieldLocally(registrationId, item.id, 'barcode_2d_type', assigned2dType);
 			applyBarcodeFieldLocally(registrationId, item.id, 'barcode_2d', item.barcode_2d || '');
 			syncOpenBarcodeInputs(item.id, assignedType, item.barcode);
-			syncOpenBarcode2dInputs(item.id, 'QR', item.barcode_2d || '');
+			syncOpenBarcode2dInputs(item.id, assigned2dType, item.barcode_2d || '');
 
 			const rowIndex = rowIndexForItem(registrationId, item.id);
 
@@ -3640,6 +3654,35 @@
 					return;
 				}
 
+				if (data.confirm_overwrite) {
+					if (run.stop) {
+						finish(true);
+						return;
+					}
+
+					return confirmGlobalIdOverwrite(registrationId, data.confirm_overwrite).then(function (followData) {
+						if (!followData) {
+							finish(!!run.stop);
+							return;
+						}
+
+						focusAutoProcessRow(registrationId, followData);
+						applyAutoProcessResult(registrationId, followData);
+						assignedCount += (followData.assigned || []).length;
+						approvedCount += (followData.approved || []).length;
+						rejectedCount += (followData.rejected || []).length;
+						clearedCount += (followData.cleared || []).length;
+						warnedCount += (followData.warned || []).length;
+
+						if (run.stop || followData.done) {
+							finish(!!run.stop && !followData.done);
+							return;
+						}
+
+						return wait(AUTO_PROCESS_STEP_MS).then(next);
+					});
+				}
+
 				focusAutoProcessRow(registrationId, data);
 
 				return wait(1).then(function () {
@@ -3671,6 +3714,67 @@
 		}).finally(function () {
 			autoProcessRuns.delete(String(registrationId));
 			setAutoProcessButtonRunning(autoProcessButton(registrationId) || button, false);
+		});
+	}
+
+	function overwriteComparisonTable(rows) {
+		const body = (rows || []).map(function (row) {
+			const changed = String(row.old || '') !== String(row.new || '');
+
+			return '<tr>' +
+				'<th scope="row">' + escapeHtml(row.label || '') + '</th>' +
+				'<td>' + escapeHtml(row.old || '') + '</td>' +
+				'<td class="' + (changed ? 'global-id-overwrite-changed' : '') + '">' + escapeHtml(row.new || '') + '</td>' +
+			'</tr>';
+		}).join('');
+
+		return '<div class="table-responsive">' +
+			'<table class="table table-sm global-id-overwrite-table mb-0">' +
+				'<thead><tr>' +
+					'<th>' + escapeHtml(t('reg_global_id_field')) + '</th>' +
+					'<th>' + escapeHtml(t('reg_global_id_current')) + '</th>' +
+					'<th>' + escapeHtml(t('reg_global_id_incoming')) + '</th>' +
+				'</tr></thead>' +
+				'<tbody>' + body + '</tbody>' +
+			'</table>' +
+		'</div>';
+	}
+
+	function confirmGlobalIdOverwrite(registrationId, prompt) {
+		const message = '<p class="mb-3">' + escapeHtml((prompt && prompt.message) || t('reg_global_id_overwrite')) + '</p>' +
+			overwriteComparisonTable(prompt && prompt.rows);
+
+		return showConfirm({
+			title: t('reg_global_id_overwrite_title'),
+			message: message,
+			allowHtml: true,
+			size: 'lg',
+			confirmLabel: t('common_confirm'),
+			confirmClass: 'btn btn-primary',
+		}).then(function () {
+			return true;
+		}).catch(function (error) {
+			if (window.isConfirmCancelled(error)) {
+				return false;
+			}
+
+			throw error;
+		}).then(function (confirmed) {
+			const run = autoProcessRuns.get(String(registrationId));
+
+			if (run && run.stop) {
+				return null;
+			}
+
+			const body = new FormData();
+			body.append(confirmed ? 'overwrite_item' : 'skip_overwrite_item', String(prompt.item_id));
+
+			return fetchApi(baseUrl + '/auto_process/' + registrationId, {
+				method: 'POST',
+				body: body,
+			}).then(function (result) {
+				return result.data || {};
+			});
 		});
 	}
 

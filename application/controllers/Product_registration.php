@@ -879,10 +879,32 @@ class Product_registration extends AuthenticatedController {
 
 		foreach ($rows as $row)
 		{
-			$barcode = trim((string) ($row['barcode_1d'] ?? ''));
-			$existing = $barcode !== ''
-				? $this->product_model->find_by_barcode_1d($barcode)
+			$global_id = trim((string) ($row['global_id'] ?? ''));
+			$existing = $global_id !== ''
+				? $this->product_model->find_by_global_id($global_id)
 				: NULL;
+			$matched_global_id = (bool) $existing;
+
+			if ( ! $existing)
+			{
+				$barcode = trim((string) ($row['barcode_1d'] ?? ''));
+				$existing = $barcode !== ''
+					? $this->product_model->find_by_barcode_1d($barcode)
+					: NULL;
+			}
+
+			if ($matched_global_id)
+			{
+				$row['barcode_1d'] = $existing['barcode_1d'];
+				$row['barcode_1d_type'] = $existing['barcode_1d_type'];
+				$row['barcode_2d'] = $this->barcode_2d_text(
+					$row['name'] ?? '',
+					$row['standard_number'] ?? '',
+					$row['effective_period'] ?? '',
+					$row['effect'] ?? ''
+				);
+				$row['global_id'] = $existing['global_id'];
+			}
 
 			if ($existing)
 			{
@@ -1348,8 +1370,42 @@ class Product_registration extends AuthenticatedController {
 			'barcode_2d_type'   => $this->limit_text($this->registration_cell($columns, $cells, array('type of 2d barcode')), 50),
 			'reg_date'          => $this->registration_date($this->registration_cell($columns, $cells, array('receivedate', 'receive date'))),
 			'processor_name'    => $this->limit_text($registration['processor_name'] ?? '', 255),
-			'c_code'            => $this->limit_text($this->registration_cell($columns, $cells, array('c_code', 'c code')), 255),
+			'global_id'         => $this->registration_global_id($columns, $cells),
 		);
+	}
+
+	protected function registration_global_id($columns, $cells)
+	{
+		$value = $this->registration_cell($columns, $cells, array('c_code', 'c code', 'global_id', 'global id'));
+
+		if ($value === '' && $this->find_column_index($columns, array('c_code', 'c code', 'global_id', 'global id')) === NULL)
+		{
+			$value = isset($cells[1]) ? trim((string) $cells[1]) : '';
+		}
+
+		if ($value === '' || ! ctype_digit($value))
+		{
+			return NULL;
+		}
+
+		return $value;
+	}
+
+	protected function barcode_2d_text($name, $standard, $period, $effect)
+	{
+		$content = implode(';', array(
+			trim((string) $name),
+			trim((string) $standard),
+			trim((string) $period),
+			trim((string) $effect),
+		));
+
+		if (function_exists('mb_substr'))
+		{
+			return mb_substr($content, 0, 255);
+		}
+
+		return substr($content, 0, 255);
 	}
 
 	protected function registration_cell($columns, $cells, $names)
@@ -1666,6 +1722,250 @@ class Product_registration extends AuthenticatedController {
 		);
 	}
 
+	protected function take_global_id_decision($registration, $items)
+	{
+		$overwrite_id = (int) $this->input->post('overwrite_item');
+		$skip_id = (int) $this->input->post('skip_overwrite_item');
+		$wanted = $overwrite_id > 0 ? $overwrite_id : $skip_id;
+
+		if ($wanted < 1)
+		{
+			return NULL;
+		}
+
+		foreach ($items as $item)
+		{
+			if ((int) $item['id'] !== $wanted)
+			{
+				continue;
+			}
+
+			if ($skip_id === $wanted)
+			{
+				return $this->skip_global_id_overwrite($registration, $item);
+			}
+
+			return $this->apply_global_id_overwrite($registration, $item);
+		}
+
+		return NULL;
+	}
+
+	protected function global_id_overwrite_prompt($item)
+	{
+		if (registration_item_status($item['status'] ?? '') !== 'pending')
+		{
+			return NULL;
+		}
+
+		$this->load->model('product_model');
+		$global_id = $this->item_global_id($item);
+
+		if ($global_id === NULL)
+		{
+			return NULL;
+		}
+
+		$existing = $this->product_model->find_by_global_id($global_id);
+
+		if ( ! $existing)
+		{
+			return NULL;
+		}
+
+		$info = $this->item_info($item);
+		$columns = $info['columns'] ?? array();
+		$cells = $info['cells'] ?? array();
+		$incoming_type = $this->registration_cell($columns, $cells, array('type of 2d barcode'));
+		$pairs = array(
+			array('col_global_id', $existing['global_id'] ?? '', $global_id),
+			array('col_name', $existing['name'] ?? '', $this->registration_product_name($columns, $cells, $item)),
+			array('col_standard_number', $existing['standard_number'] ?? '', $this->registration_cell($columns, $cells, array('standard'))),
+			array('col_brand', $existing['brand'] ?? '', $this->registration_cell($columns, $cells, array('brand', 'size of brand'))),
+			array('col_package_type', $existing['package_type'] ?? '', $this->registration_cell($columns, $cells, array('package type'))),
+			array('col_price', $existing['price'] ?? '', $this->registration_cell($columns, $cells, array('price'))),
+			array('col_effective_period', $existing['effective_period'] ?? '', $this->registration_cell($columns, $cells, array('perios before expired', 'period before expired'))),
+			array('col_effect', $existing['effect'] ?? '', $this->registration_cell($columns, $cells, array('effect'))),
+			array('col_usage', $existing['usage'] ?? '', $this->registration_cell($columns, $cells, array('usage'))),
+			array('col_description', $existing['description'] ?? '', $this->registration_cell($columns, $cells, array('notes', 'description'))),
+			array('col_barcode_1d', $existing['barcode_1d'] ?? '', $this->registration_cell($columns, $cells, array('1d barcode', 'barcode'))),
+			array('col_barcode_1d_type', $existing['barcode_1d_type'] ?? '', $this->registration_cell($columns, $cells, array('type of 1d barcode'))),
+			array('col_barcode_2d', $existing['barcode_2d'] ?? '', $this->auto_generated_barcode_2d($info)),
+			array('col_barcode_2d_type', $existing['barcode_2d_type'] ?? '', $incoming_type !== '' ? $incoming_type : ($existing['barcode_2d_type'] ?? '')),
+		);
+		$rows = array();
+
+		foreach ($pairs as $pair)
+		{
+			$rows[] = array(
+				'label' => app_line($pair[0]),
+				'old'   => (string) $pair[1],
+				'new'   => (string) $pair[2],
+			);
+		}
+
+		return array(
+			'error'   => FALSE,
+			'message' => app_line('reg_global_id_overwrite'),
+			'data'    => array(
+				'done'              => FALSE,
+				'confirm_overwrite' => array(
+					'item_id' => (int) $item['id'],
+					'message' => app_line('reg_global_id_overwrite'),
+					'rows'    => $rows,
+				),
+				'assigned' => array(),
+				'approved' => array(),
+				'cleared'  => array(),
+				'warned'   => array(),
+			),
+		);
+	}
+
+	protected function apply_global_id_overwrite($registration, $item)
+	{
+		$this->load->model('product_model');
+		$global_id = $this->item_global_id($item);
+		$existing = $global_id === NULL ? NULL : $this->product_model->find_by_global_id($global_id);
+
+		if ( ! $existing)
+		{
+			return array(
+				'error'   => TRUE,
+				'status'  => 422,
+				'message' => app_line('product_not_found'),
+				'data'    => array('done' => FALSE, 'assigned' => array(), 'cleared' => array()),
+			);
+		}
+
+		$info = $this->item_info($item);
+		$columns = $info['columns'] ?? array();
+		$cells = $info['cells'] ?? array();
+		$barcode = trim((string) ($existing['barcode_1d'] ?? ''));
+		$type = trim((string) ($existing['barcode_1d_type'] ?? ''));
+		$incoming_2d_type = $this->registration_cell($columns, $cells, array('type of 2d barcode'));
+		$barcode_2d_type = $incoming_2d_type !== '' ? $incoming_2d_type : trim((string) ($existing['barcode_2d_type'] ?? ''));
+
+		if ($barcode_2d_type === '')
+		{
+			$barcode_2d_type = 'QR';
+		}
+
+		$written = $this->write_barcode_cells($info, $barcode, $type);
+
+		if ($written === NULL)
+		{
+			return array(
+				'error'   => TRUE,
+				'status'  => 422,
+				'message' => app_line('reg_barcode_field_missing'),
+				'data'    => array('done' => FALSE, 'assigned' => array(), 'cleared' => array()),
+			);
+		}
+
+		$info = $written;
+		$barcode_2d = $this->auto_generated_barcode_2d($info);
+		$info = $this->write_2d_barcode_cells($info, $barcode_2d, $barcode_2d_type);
+		$info['overwrite_product_id'] = (int) $existing['id'];
+
+		if ( ! $this->product_registration_item_model->update($item['id'], array(
+			'info'    => json_encode($info),
+			'status'  => 'approved',
+			'message' => NULL,
+			'barcode' => $barcode !== '' ? $barcode : NULL,
+		)))
+		{
+			return array(
+				'error'   => TRUE,
+				'status'  => 500,
+				'message' => app_line('reg_barcode_save_failed'),
+				'data'    => array('done' => FALSE, 'assigned' => array(), 'cleared' => array()),
+			);
+		}
+
+		$counts = array();
+
+		if (($item['status'] ?? '') !== 'approved')
+		{
+			$counts['approved'] = (int) $registration['approved'] + 1;
+		}
+
+		$registration_status = $this->mark_registration_processing($registration, $counts);
+
+		return array(
+			'error'   => FALSE,
+			'message' => app_line('reg_global_id_overwrite'),
+			'data'    => array(
+				'done'                => FALSE,
+				'registration_status' => $registration_status,
+				'assigned' => array(array(
+					'id'              => (int) $item['id'],
+					'barcode'         => $barcode,
+					'barcode_1d_type' => $type !== '' ? $type : 'EAN-13',
+					'barcode_2d'      => $barcode_2d,
+					'barcode_2d_type' => $barcode_2d_type,
+					'status'          => 'approved',
+				)),
+				'cleared' => array(),
+				'warned'  => array(),
+			),
+		);
+	}
+
+	protected function skip_global_id_overwrite($registration, $item)
+	{
+		if ( ! $this->product_registration_item_model->update($item['id'], array(
+			'status'  => 'warning',
+			'message' => app_line('reg_global_id_skipped'),
+		)))
+		{
+			return array(
+				'error'   => TRUE,
+				'status'  => 500,
+				'message' => app_line('reg_barcode_save_failed'),
+				'data'    => array('done' => FALSE, 'assigned' => array(), 'cleared' => array(), 'warned' => array()),
+			);
+		}
+
+		$registration_status = $this->mark_registration_processing($registration);
+
+		return array(
+			'error'   => FALSE,
+			'message' => app_line('reg_global_id_skipped'),
+			'data'    => array(
+				'done'                => FALSE,
+				'registration_status' => $registration_status,
+				'assigned'            => array(),
+				'approved'            => array(),
+				'cleared'             => array(),
+				'warned'              => array(array(
+					'id'      => (int) $item['id'],
+					'status'  => 'warning',
+					'message' => app_line('reg_global_id_skipped'),
+				)),
+			),
+		);
+	}
+
+	protected function item_global_id($item)
+	{
+		$info = $this->item_info($item);
+
+		return $this->registration_global_id($info['columns'] ?? array(), $info['cells'] ?? array());
+	}
+
+	protected function registration_product_name($columns, $cells, $item)
+	{
+		$name = $this->registration_cell($columns, $cells, array('product name'));
+
+		if ($name === '')
+		{
+			$name = trim((string) ($item['name'] ?? ''));
+		}
+
+		return $name;
+	}
+
 	protected function auto_process_step($registration, $items)
 	{
 		$reserved = array();
@@ -1681,8 +1981,22 @@ class Product_registration extends AuthenticatedController {
 			}
 		}
 
+		$directed = $this->take_global_id_decision($registration, $items);
+
+		if ($directed !== NULL)
+		{
+			return $directed;
+		}
+
 		foreach ($items as $item)
 		{
+			$prompt = $this->global_id_overwrite_prompt($item);
+
+			if ($prompt !== NULL)
+			{
+				return $prompt;
+			}
+
 			$info = $this->item_info($item);
 			$status = registration_item_status($item['status'] ?? '');
 			$barcode = $this->item_barcode_1d($item);
@@ -1985,19 +2299,13 @@ class Product_registration extends AuthenticatedController {
 	{
 		$columns = $info['columns'] ?? array();
 		$cells = $info['cells'] ?? array();
-		$content = implode(';', array(
+
+		return $this->barcode_2d_text(
 			$this->registration_cell($columns, $cells, array('product name')),
 			$this->registration_cell($columns, $cells, array('standard')),
 			$this->registration_cell($columns, $cells, array('perios before expired', 'period before expired', 'expiry date', 'expirydate')),
-			$this->registration_cell($columns, $cells, array('effect')),
-		));
-
-		if (function_exists('mb_substr'))
-		{
-			return mb_substr($content, 0, 255);
-		}
-
-		return substr($content, 0, 255);
+			$this->registration_cell($columns, $cells, array('effect'))
+		);
 	}
 
 	protected function needs_qr_content($info)

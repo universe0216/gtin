@@ -224,19 +224,33 @@ class Legacy_data_transfer {
 			->result_array();
 
 		$existing = $this->organization_reg_map($new_db);
+		$existing_global_ids = $this->organization_global_id_set($new_db);
 		$batch = array();
 		$seen = array();
+		$seen_global_ids = array();
 
 		foreach ($rows as $row)
 		{
 			$reg_number = $this->nullable_int($row['RegNum'] ?? NULL);
+			$global_id = $this->nullable_int($row['BgID'] ?? NULL);
 
-			if ($reg_number === NULL || isset($seen[$reg_number]) || isset($existing[$reg_number]))
+			if ($reg_number === NULL || $global_id === NULL || $global_id < 1)
+			{
+				continue;
+			}
+
+			if (isset($seen[$reg_number]) || isset($existing[$reg_number]))
+			{
+				continue;
+			}
+
+			if (isset($seen_global_ids[$global_id]) || isset($existing_global_ids[$global_id]))
 			{
 				continue;
 			}
 
 			$seen[$reg_number] = TRUE;
+			$seen_global_ids[$global_id] = TRUE;
 			$location_id = $this->nullable_int($row['ParentID'] ?? NULL);
 
 			if ($location_id !== NULL && ! isset($location_ids[$location_id]))
@@ -255,6 +269,7 @@ class Legacy_data_transfer {
 				'expiry_date'  => $this->nullable_date($row['ReRegDate'] ?? NULL),
 				'address'      => $this->nullable_text($row['Place'] ?? NULL),
 				'phone'        => $this->nullable_text($row['Phone'] ?? NULL, 255),
+				'global_id'    => $global_id,
 				'c_code'       => $this->nullable_text($row['c_code'] ?? NULL, 50),
 				'currency'     => NULL,
 				'description'  => NULL,
@@ -498,6 +513,24 @@ class Legacy_data_transfer {
 		}
 
 		return $map;
+	}
+
+	protected function organization_global_id_set($new_db)
+	{
+		$set = array();
+		$rows = $new_db->select('global_id')->get('organizations')->result_array();
+
+		foreach ($rows as $row)
+		{
+			$global_id = $this->nullable_int($row['global_id'] ?? NULL);
+
+			if ($global_id !== NULL && $global_id > 0)
+			{
+				$set[$global_id] = TRUE;
+			}
+		}
+
+		return $set;
 	}
 
 	protected function insert_batches($db, $table, array $rows)

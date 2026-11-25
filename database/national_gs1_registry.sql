@@ -142,12 +142,14 @@ CREATE TABLE `organizations`  (
   `expiry_date` date NULL DEFAULT NULL,
   `address` text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL,
   `phone` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL DEFAULT NULL,
+  `global_id` bigint NOT NULL,
   `c_code` varchar(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL DEFAULT NULL,
   `currency` tinyint NULL DEFAULT NULL,
   `description` text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  PRIMARY KEY (`id`) USING BTREE
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_organizations_global_id`(`global_id` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 51 CHARACTER SET = utf8mb3 COLLATE = utf8mb3_general_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------

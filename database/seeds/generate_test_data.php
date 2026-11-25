@@ -95,9 +95,9 @@ $now = date('Y-m-d H:i:s');
 $today = date('Y-m-d');
 $insert_org = $pdo->prepare(
 	'INSERT INTO organizations
-	(name, reg_number, parent_org, location_id, gs1_prefix, init_date, reg_date, expiry_date, address, phone, c_code, currency, description, created_at, updated_at)
+	(name, reg_number, parent_org, location_id, gs1_prefix, init_date, reg_date, expiry_date, address, phone, global_id, c_code, currency, description, created_at, updated_at)
 	VALUES
-	(:name, :reg_number, :parent_org, :location_id, :gs1_prefix, :init_date, :reg_date, :expiry_date, :address, :phone, :c_code, :currency, :description, :created_at, :updated_at)'
+	(:name, :reg_number, :parent_org, :location_id, :gs1_prefix, :init_date, :reg_date, :expiry_date, :address, :phone, :global_id, :c_code, :currency, :description, :created_at, :updated_at)'
 );
 $insert_product = $pdo->prepare(
 	'INSERT INTO products
@@ -148,6 +148,7 @@ try
 			':expiry_date'  => date('Y-m-d', strtotime('+'.(180 + ($o * 30)).' day')),
 			':address'      => $org_n.' Test Street',
 			':phone'        => '9900'.str_pad((string) $org_n, 4, '0', STR_PAD_LEFT),
+			':global_id'    => 800000000 + $org_n,
 			':c_code'       => '496',
 			':currency'     => $currency,
 			':description'  => 'Generated test organization '.$org_n,

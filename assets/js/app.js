@@ -336,6 +336,10 @@
 				dialogClasses.push('modal-sm');
 			}
 
+			if (settings.size === 'lg') {
+				dialogClasses.push('modal-lg', 'modal-dialog-scrollable');
+			}
+
 			if (els.dialogEl) {
 				els.dialogEl.className = dialogClasses.join(' ');
 			}

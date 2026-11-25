@@ -61,6 +61,7 @@ class Organization_model extends Basic_model {
 		'organizations.gs1_prefix',
 		'organizations.parent_org',
 		'organizations.phone',
+		'organizations.global_id',
 		'organizations.c_code',
 		'organizations.address',
 		'locations.name',
@@ -74,6 +75,7 @@ class Organization_model extends Basic_model {
 		'reg_date'    => 'organizations.reg_date',
 		'expiry_date' => 'organizations.expiry_date',
 		'phone'       => 'organizations.phone',
+		'global_id'   => 'organizations.global_id',
 		'c_code'      => 'organizations.c_code',
 		'currency'    => 'organizations.currency',
 		'address'     => 'organizations.address',
@@ -85,6 +87,7 @@ class Organization_model extends Basic_model {
 		'gs1_prefix'  => 'organizations.gs1_prefix',
 		'parent_org'  => 'organizations.parent_org',
 		'phone'       => 'organizations.phone',
+		'global_id'   => 'organizations.global_id',
 		'currency'    => 'organizations.currency',
 		'init_date'   => 'organizations.init_date',
 		'reg_date'    => 'organizations.reg_date',
@@ -184,6 +187,25 @@ class Organization_model extends Basic_model {
 
 			$this->db->like($this->filterable_columns[$key], $value);
 		}
+	}
+
+	public function global_id_taken($global_id, $except_id = 0)
+	{
+		$global_id = trim((string) $global_id);
+
+		if ($global_id === '' || ! ctype_digit($global_id))
+		{
+			return FALSE;
+		}
+
+		$this->db->where('global_id', $global_id);
+
+		if ((int) $except_id > 0)
+		{
+			$this->db->where('id !=', (int) $except_id);
+		}
+
+		return $this->db->count_all_results($this->table) > 0;
 	}
 
 	public function get_by_name($name)

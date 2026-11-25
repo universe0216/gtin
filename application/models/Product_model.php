@@ -437,6 +437,23 @@ class Product_model extends Basic_model {
 			->row_array();
 	}
 
+	public function find_by_global_id($global_id)
+	{
+		$global_id = trim((string) $global_id);
+
+		if ($global_id === '' || ! ctype_digit($global_id))
+		{
+			return NULL;
+		}
+
+		return $this->db
+			->from($this->table)
+			->where('global_id', $global_id)
+			->limit(1)
+			->get()
+			->row_array();
+	}
+
 	public function find_by_barcode_1d($barcode)
 	{
 		$barcode = trim((string) $barcode);

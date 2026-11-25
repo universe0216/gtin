@@ -1190,6 +1190,17 @@ body.modal-open:has(#productDetailModal.show) .modal-backdrop:last-of-type {
 	gap: 1rem 1.5rem;
 }
 
+.global-id-overwrite-table th,
+.global-id-overwrite-table td {
+	white-space: pre-wrap;
+	word-break: break-word;
+	vertical-align: top;
+}
+
+.global-id-overwrite-changed {
+	background: rgba(255, 193, 7, 0.18);
+}
+
 .entity-detail-info-label {
 	font-size: 0.75rem;
 	font-weight: 600;

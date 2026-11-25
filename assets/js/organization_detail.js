@@ -19,6 +19,7 @@
 	const updateUrl = (detailConfig.updateUrl || '').replace(/\/$/, '');
 	const infoFields = detailConfig.infoFields || [];
 	const editableFields = detailConfig.editableFields || [];
+	const createFields = detailConfig.createFields || editableFields;
 	const locationNodes = detailConfig.locationNodes || [];
 	const locationById = {};
 
@@ -470,9 +471,12 @@
 			inputHtml += '</select>';
 		} else {
 			inputHtml =
-				'<input type="text" class="form-control form-control-sm" id="' + inputId + '" name="' + escapeHtml(fieldName) + '" value="' +
-				escapeHtml(value) +
-				'">';
+				'<input type="text" class="form-control form-control-sm" id="' + inputId + '"' +
+				(field.readonly ? '' : ' name="' + escapeHtml(fieldName) + '"') +
+				' value="' + escapeHtml(value) + '"' +
+				(field.required ? ' required' : '') +
+				(field.readonly ? ' readonly' : '') +
+				'>';
 		}
 
 		return (
@@ -1679,7 +1683,7 @@
 
 		destroyLocationPicker('organizationCreate');
 		hideCreateAlert();
-		organizationCreateFields.innerHTML = editableFields.map(function (field) {
+		organizationCreateFields.innerHTML = createFields.map(function (field) {
 			return renderEditableField(field, {}, 'organizationCreate');
 		}).join('');
 		mountLocationPicker('organizationCreate');
@@ -1717,7 +1721,7 @@
 		});
 	}
 
-	if (organizationAddBtn && organizationCreateModal && organizationCreateForm && editableFields.length) {
+	if (organizationAddBtn && organizationCreateModal && organizationCreateForm && createFields.length) {
 		organizationAddBtn.addEventListener('click', function () {
 			resetCreateForm();
 			organizationCreateModal.show();
