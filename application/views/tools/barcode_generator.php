@@ -19,64 +19,66 @@ $selected_font = $style['font'] ?? '';
 		<div class="app-panel p-4 tools-generator-panel">
 		<p class="text-muted mb-4"><?php echo html_escape(app_line('generator_intro')); ?></p>
 		<form method="post" action="<?php echo site_url('tools/barcode_generator'); ?>" id="barcodeGeneratorForm" data-preview-url="<?php echo site_url('tools/barcode_preview'); ?>">
-			<div class="mb-3">
-				<label class="form-label" for="generatorType"><?php echo html_escape(app_line('checksum_type')); ?></label>
-				<select class="form-select" id="generatorType" name="barcode_type">
-					<?php foreach ($barcode_types as $type): ?>
-						<?php $body_length = barcode_generator_body_length($type); ?>
-						<option
-							value="<?php echo html_escape($type); ?>"
-							data-length="<?php echo $body_length === NULL ? 0 : (int) $body_length; ?>"
-							<?php echo $type === $selected_type ? 'selected' : ''; ?>
-						><?php echo html_escape($type); ?></option>
-					<?php endforeach; ?>
-				</select>
-			</div>
-			<div class="mb-3<?php echo $show_ai ? '' : ' d-none'; ?>" id="generatorAiRow">
-				<label class="form-label" for="generatorAi"><?php echo html_escape(app_line('reg_gs1_ai')); ?></label>
-				<select class="form-select" id="generatorAi" name="gs1_ai">
-					<option value="8017" <?php echo $selected_ai === '8017' ? 'selected' : ''; ?>>8017</option>
-					<option value="8018" <?php echo $selected_ai === '8018' ? 'selected' : ''; ?>>8018</option>
-				</select>
-				<p class="text-muted small mt-2 mb-0"><?php echo html_escape(app_line('generator_ai_hint')); ?></p>
-			</div>
-			<div class="mb-3">
-				<label class="form-label" for="generatorStart"><?php echo html_escape(app_line('generator_start')); ?></label>
-				<input
-					type="text"
-					class="form-control"
-					id="generatorStart"
-					name="start_number"
-					value="<?php echo html_escape($start_number); ?>"
-					inputmode="numeric"
-					autocomplete="off"
-					spellcheck="false"
-				>
-				<p class="text-muted small mt-2 mb-0" id="generatorHint"></p>
-			</div>
-			<div class="mb-3">
-				<label class="form-label" for="generatorChecksum"><?php echo html_escape(app_line('checksum_digit')); ?></label>
-				<input
-					type="text"
-					class="form-control"
-					id="generatorChecksum"
-					readonly
-					tabindex="-1"
-				>
-			</div>
-			<div class="mb-4">
-				<label class="form-label" for="generatorCount"><?php echo html_escape(app_line('generator_count_label')); ?></label>
-				<input
-					type="number"
-					class="form-control"
-					id="generatorCount"
-					name="barcode_count"
-					value="<?php echo html_escape($barcode_count); ?>"
-					min="1"
-					max="1000"
-					step="1"
-					inputmode="numeric"
-				>
+
+			<div class="row">
+				<div class="mb-3 col-md-6">
+					<label class="form-label" for="generatorType"><?php echo html_escape(app_line('checksum_type')); ?></label>
+					<select class="form-select" id="generatorType" name="barcode_type">
+						<?php foreach ($barcode_types as $type): ?>
+							<?php $body_length = barcode_generator_body_length($type); ?>
+							<option
+								value="<?php echo html_escape($type); ?>"
+								data-length="<?php echo $body_length === NULL ? 0 : (int) $body_length; ?>"
+								<?php echo $type === $selected_type ? 'selected' : ''; ?>
+							><?php echo html_escape($type); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</div>
+				<div class="mb-3 col-md-6<?php echo $show_ai ? '' : ' d-none'; ?>" id="generatorAiRow">
+					<label class="form-label" for="generatorAi"><?php echo html_escape(app_line('reg_gs1_ai')); ?></label>
+					<select class="form-select" id="generatorAi" name="gs1_ai">
+						<option value="8017" <?php echo $selected_ai === '8017' ? 'selected' : ''; ?>>8017</option>
+						<option value="8018" <?php echo $selected_ai === '8018' ? 'selected' : ''; ?>>8018</option>
+					</select>
+				</div>
+				<div class="mb-3">
+					<label class="form-label" for="generatorStart"><?php echo html_escape(app_line('generator_start')); ?></label>
+					<input
+						type="text"
+						class="form-control"
+						id="generatorStart"
+						name="start_number"
+						value="<?php echo html_escape($start_number); ?>"
+						inputmode="numeric"
+						autocomplete="off"
+						spellcheck="false"
+					>
+					<p class="text-muted small mt-2 mb-0" id="generatorHint"></p>
+				</div>
+				<div class="mb-3">
+					<label class="form-label" for="generatorChecksum"><?php echo html_escape(app_line('checksum_digit')); ?></label>
+					<input
+						type="text"
+						class="form-control"
+						id="generatorChecksum"
+						readonly
+						tabindex="-1"
+					>
+				</div>
+				<div class="mb-4">
+					<label class="form-label" for="generatorCount"><?php echo html_escape(app_line('generator_count_label')); ?></label>
+					<input
+						type="number"
+						class="form-control"
+						id="generatorCount"
+						name="barcode_count"
+						value="<?php echo html_escape($barcode_count); ?>"
+						min="1"
+						max="1000"
+						step="1"
+						inputmode="numeric"
+					>
+				</div>
 			</div>
 			<div class="mb-4">
 				<p class="form-label mb-2"><?php echo html_escape(app_line('generator_style')); ?></p>

@@ -18,6 +18,7 @@ class Product_model extends Basic_model {
 
 	public function insert($data)
 	{
+		$data = $this->with_standardized_price($data);
 		$data = $this->with_normalized_key($data);
 		$id = parent::insert($data);
 
@@ -39,6 +40,7 @@ class Product_model extends Basic_model {
 	public function update($id, $data)
 	{
 		$original = $this->get($id) ?: array();
+		$data = $this->with_standardized_price($data);
 		$data = $this->with_normalized_key($data, $original);
 
 		if ( ! $this->payload_has_changes($original, $data))
@@ -65,6 +67,24 @@ class Product_model extends Basic_model {
 		}
 
 		return $ok;
+	}
+
+	protected function with_standardized_price(array $data)
+	{
+		if ( ! array_key_exists('price', $data))
+		{
+			return $data;
+		}
+
+		$parsed = price_standardize($data['price']);
+		$data['price'] = $parsed['price'];
+
+		if ( ! empty($parsed['found']))
+		{
+			$data['currency'] = $parsed['currency'];
+		}
+
+		return $data;
 	}
 
 	protected function with_normalized_key(array $data, array $existing = array())
@@ -104,6 +124,7 @@ class Product_model extends Basic_model {
 		'organization_name' => 'organizations.name',
 		'processor_name'    => 'products.processor_name',
 		'price'             => 'products.price',
+		'currency'          => 'products.currency',
 		'reg_date'          => 'products.reg_date',
 		'test_date'         => 'products.test_date',
 		'test_status'       => 'products.test_status',
@@ -120,6 +141,7 @@ class Product_model extends Basic_model {
 		'organization_name' => 'organizations.name',
 		'processor_name'    => 'products.processor_name',
 		'price'             => 'products.price',
+		'currency'          => 'products.currency',
 		'reg_date'          => 'products.reg_date',
 		'test_status'       => 'products.test_status',
 	);
@@ -172,15 +194,27 @@ class Product_model extends Basic_model {
 	protected function apply_column_filters(array $filters)
 	{
 		$columns = $filters['columns'] ?? array();
+		$currency = trim((string) ($columns['currency'] ?? ''));
+
+		if ($currency !== '' && isset($this->filterable_columns['currency']))
+		{
+			unset($columns['currency']);
+
+			if (in_array($currency, currency_values(), TRUE))
+			{
+				$this->db->where($this->filterable_columns['currency'], $currency);
+			}
+		}
+
 		$category = trim((string) ($columns['category_name'] ?? ''));
 
 		if ($category !== '')
 		{
 			unset($columns['category_name']);
-			$filters['columns'] = $columns;
 			$this->db->like($this->category_name_sql(), $category, 'both', FALSE);
 		}
 
+		$filters['columns'] = $columns;
 		parent::apply_column_filters($filters);
 	}
 

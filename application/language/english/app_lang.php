@@ -491,6 +491,8 @@ $lang['books_note'] = 'First 3 digits identify the GS1 Member Organisation.';
 $lang['books_empty'] = 'No matching country codes.';
 $lang['books_spreadsheet_missing'] = 'Spreadsheet library is not available. Run composer install.';
 
+$lang['reg_show_more'] = 'Show more';
+$lang['reg_show_less'] = 'Show less';
 $lang['reg_procedure'] = 'Procedure #';
 $lang['reg_organization'] = 'Organization';
 $lang['reg_processor'] = 'Processor';

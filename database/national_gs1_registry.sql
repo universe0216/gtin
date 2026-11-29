@@ -234,6 +234,7 @@ CREATE TABLE `products`  (
   `effect` text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL,
   `usage` text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL,
   `price` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL DEFAULT NULL,
+  `currency` tinyint NULL DEFAULT NULL,
   `effective_period` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL DEFAULT NULL,
   `test_date` date NULL DEFAULT NULL,
   `test_status` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL DEFAULT NULL,

@@ -379,15 +379,32 @@
 
 				if (field.type === 'select') {
 					const options = (field.options || []).slice();
+					const current = rawValue == null ? '' : String(rawValue);
+					const optionValue = function (option) {
+						return option && typeof option === 'object'
+							? String(option.value == null ? '' : option.value)
+							: String(option);
+					};
+					const optionLabel = function (option) {
+						if (option && typeof option === 'object') {
+							return String(option.label == null ? option.value : option.label);
+						}
 
-					if (rawValue && options.indexOf(rawValue) === -1) {
-						options.unshift(rawValue);
+						return String(option);
+					};
+					const known = options.some(function (option) {
+						return optionValue(option) === current;
+					});
+
+					if (current !== '' && !known) {
+						options.unshift(current);
 					}
 
 					const optionHtml = options.map(function (option) {
-						const selected = option === rawValue ? ' selected' : '';
+						const valueText = optionValue(option);
+						const selected = valueText === current ? ' selected' : '';
 
-						return '<option value="' + escapeAttr(option) + '"' + selected + '>' + escapeHtml(option) + '</option>';
+						return '<option value="' + escapeAttr(valueText) + '"' + selected + '>' + escapeHtml(optionLabel(option)) + '</option>';
 					}).join('');
 
 					control = '<select class="form-select form-select-sm" id="' + inputId + '"' + nameAttr + (locked ? ' disabled' : '') + '>' +

@@ -344,6 +344,7 @@ class Legacy_data_transfer {
 			);
 			$brand = $this->nullable_text($row['SangHo'] ?? NULL, 255);
 			$package_type = $this->nullable_text($row['PJType'] ?? NULL, 100);
+			$standardized_price = price_standardize($row['Value'] ?? NULL);
 			$reg_number = $this->nullable_int($row['RegNum'] ?? NULL);
 			$org_id = ($reg_number !== NULL && isset($org_by_reg[$reg_number]))
 				? $org_by_reg[$reg_number]
@@ -364,7 +365,8 @@ class Legacy_data_transfer {
 				'org_id'           => $org_id,
 				'effect'           => $this->nullable_text($row['Effect'] ?? NULL),
 				'usage'            => $this->nullable_text($row['Using'] ?? NULL),
-				'price'            => $this->nullable_text($row['Value'] ?? NULL, 255),
+				'price'            => $standardized_price['price'],
+				'currency'         => $standardized_price['found'] ? $standardized_price['currency'] : NULL,
 				'effective_period' => $this->nullable_text(
 					isset($row['Apoint']) ? $row['Apoint'] : ($row['Appoint'] ?? NULL),
 					255

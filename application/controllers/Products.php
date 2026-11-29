@@ -29,6 +29,7 @@ class Products extends BasicController {
 		array('key' => 'barcode_2d_type', 'label' => '2D Barcode Type'),
 		array('key' => 'package_type', 'label' => 'Package Type'),
 		array('key' => 'price', 'label' => 'Price'),
+		array('key' => 'currency', 'label' => 'Currency'),
 		array('key' => 'reg_date', 'label' => 'Registration Date'),
 		array('key' => 'processor_name', 'label' => 'Processor'),
 	);
@@ -53,6 +54,12 @@ class Products extends BasicController {
 		array('name' => 'barcode_2d', 'label' => '2D Barcode', 'type' => 'text'),
 		array('name' => 'package_type', 'label' => 'Package Type', 'type' => 'text'),
 		array('name' => 'price', 'label' => 'Price', 'type' => 'text'),
+		array(
+			'name'    => 'currency',
+			'label'   => 'Currency',
+			'type'    => 'select',
+			'options' => array(),
+		),
 		array('name' => 'effective_period', 'label' => 'Effective Period', 'type' => 'text'),
 		array('name' => 'reg_date', 'label' => 'Registration Date', 'type' => 'date'),
 		array('name' => 'test_date', 'label' => 'Test Date', 'type' => 'date'),
@@ -122,6 +129,14 @@ class Products extends BasicController {
 			'type'     => 'text',
 			'required' => FALSE,
 			'rules'    => array('trim', 'max_length[255]'),
+		),
+		array(
+			'name'     => 'currency',
+			'label'    => 'Currency',
+			'type'     => 'select',
+			'required' => FALSE,
+			'rules'    => array('trim'),
+			'options'  => array(),
 		),
 		array(
 			'name'     => 'effective_period',
@@ -217,6 +232,16 @@ class Products extends BasicController {
 		parent::__construct();
 		$this->load->model('product_model', 'model');
 		$this->load->model('location_model');
+
+		foreach ($this->fields as &$field)
+		{
+			if (($field['name'] ?? '') === 'currency')
+			{
+				$field['options'] = currency_select_options(FALSE);
+				$field['rules'] = array('trim', currency_in_list_rule());
+			}
+		}
+		unset($field);
 	}
 
 	protected function list_view_data()
@@ -773,6 +798,16 @@ class Products extends BasicController {
 		return app_line('add_products');
 	}
 
+	protected function export_value($field, array $record)
+	{
+		if ($field === 'currency')
+		{
+			return currency_label($record['currency'] ?? '');
+		}
+
+		return parent::export_value($field, $record);
+	}
+
 	protected function get_detail_config()
 	{
 		$this->load->model('category_model');
@@ -812,6 +847,11 @@ class Products extends BasicController {
 			if (($field['name'] ?? '') === 'barcode_2d_type')
 			{
 				$field['options'] = $barcode_2d;
+			}
+
+			if (($field['name'] ?? '') === 'currency')
+			{
+				$field['options'] = currency_select_options(FALSE);
 			}
 		}
 		unset($field);

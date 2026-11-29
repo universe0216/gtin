@@ -297,15 +297,19 @@
 
 		const scrollingIndexes = [];
 
-		spreadsheetColumns.forEach(function (_, index) {
+		spreadsheetColumns.forEach(function (column, index) {
 			datafields.push({ name: 'c' + index, type: 'string' });
 
-			if (!pinnedLookup[index]) {
+			if (!pinnedLookup[index] && !isSpreadsheetNumberColumn(column)) {
 				scrollingIndexes.push(index);
 			}
 		});
 
 		function pushSpreadsheetColumn(index, pinned) {
+			if (isSpreadsheetNumberColumn(spreadsheetColumns[index])) {
+				return;
+			}
+
 			columns.push({
 				text: spreadsheetColumns[index],
 				datafield: 'c' + index,
@@ -341,7 +345,7 @@
 		});
 
 		if (grid) {
-			grid.$el.on('rowclick', function (event) {
+			grid.$el.on('rowdoubleclick', function (event) {
 				openProductDetailModal(regId, event.args.rowindex);
 			});
 		}
@@ -1803,17 +1807,6 @@
 	}
 
 	function syncDetailSummary(payload) {
-		const status = normalizeItemStatus(payload.item_status || 'pending');
-		const statusField = document.getElementById('procedureDetailStatusValue');
-
-		setSummaryField('procedureDetailStatusValue', productStatusLabel(status));
-
-		if (statusField) {
-			['pending', 'approved', 'rejected', 'warning'].forEach(function (name) {
-				statusField.classList.toggle('procedure-detail-status-' + name, name === status);
-			});
-		}
-
 		const warning = warningMessageFor(payload);
 		setSummaryField('procedureDetailWarningValue', warning, warning !== '');
 	}
@@ -1822,10 +1815,14 @@
 		if (productModalTitle) {
 			const name = payload.factory_name || payload.organization_name || '—';
 			const prefix = String(payload.gs1_prefix || '').trim();
+			const status = normalizeItemStatus(payload.item_status || 'pending');
 
 			productModalTitle.innerHTML =
 				'<span class="procedure-detail-header-product">' + escapeHtml(name) + '</span>' +
-				(prefix ? '<span class="procedure-detail-header-prefix">' + escapeHtml(prefix) + '</span>' : '');
+				(prefix ? '<span class="procedure-detail-header-prefix">' + escapeHtml(prefix) + '</span>' : '') +
+				'<span class="procedure-detail-header-status procedure-detail-status-' + status + '">' +
+					escapeHtml(productStatusLabel(status)) +
+				'</span>';
 		}
 
 		syncDetailSummary(payload);
@@ -2398,58 +2395,116 @@
 		});
 	}
 
+	const DETAIL_PRIMARY_COLUMN_NAMES = [
+		['requet_org'],
+		['product name'],
+		['standard'],
+		['size of brand'],
+		['package type'],
+		['brand'],
+		['perios before expired', 'period before expired'],
+		['effect'],
+		['usage'],
+		['price'],
+		['factory name'],
+		['intertele phone'],
+		['fax'],
+		['email'],
+		['type of 1d barcode'],
+		['1d barcode', 'barcode'],
+		['type of 2d barcode'],
+		['2d barcode'],
+	];
+
+	function isSpreadsheetNumberColumn(column) {
+		return normalizeColumnName(column) === 'number';
+	}
+
+	function detailFieldFromColumn(column, value) {
+		return {
+			label: column,
+			value: value == null ? '' : value,
+			field: barcodeFieldForColumn(column),
+			productField: productFieldForColumn(column),
+		};
+	}
+
+	function renderDetailField(field, editable, itemId, extraClass) {
+		const regId = activeDetail ? activeDetail.regId : '';
+		let control = '<span class="procedure-detail-info-value">' + escapeHtml(field.value) + '</span>';
+		let labelTag = 'span';
+		let labelFor = '';
+
+		if (field.field) {
+			control = renderBarcodeFieldControl(field.field, field.value, editable, itemId, regId);
+			labelTag = 'label';
+			labelFor = ' for="procedureBarcodeField_' + field.field + '"';
+		} else if (field.productField) {
+			control = renderProductFieldControl(field.productField, field.value, editable, itemId, regId);
+			labelTag = 'label';
+			labelFor = ' for="procedureProductField_' + field.productField + '"';
+		}
+
+		return '<div class="procedure-detail-info-item' + (extraClass ? ' ' + extraClass : '') + '">' +
+			'<' + labelTag + ' class="procedure-detail-info-label"' + labelFor + '>' + escapeHtml(field.label) + '</' + labelTag + '>' +
+			control +
+		'</div>';
+	}
+
 	function renderDetailInfo(payload) {
 		const columns = payload.columns || [];
 		const cells = payload.cells || [];
 		const editable = payload.imported || String(payload.status || '').toLowerCase() !== 'completed';
-		const fields = [];
+		const used = {};
+		const primary = [];
+		const extra = [];
 
-		columns.forEach(function (column, index) {
-			fields.push({
-				label: column,
-				value: cells[index] ?? '',
-				field: barcodeFieldForColumn(column),
-				productField: productFieldForColumn(column),
-			});
-		});
+		DETAIL_PRIMARY_COLUMN_NAMES.forEach(function (names) {
+			const index = findColumnIndex(columns, names);
 
-		fields.push(
-			{ label: t('reg_procedure'), value: payload.procedure_number || '', field: '' },
-			{ label: t('reg_zip_file'), value: payload.file_name || '', field: '' },
-			{ label: t('reg_processor'), value: payload.processor_name || '', field: '' },
-			{ label: t('reg_uploaded'), value: payload.created_at || '', field: '' }
-		);
-
-		const fieldsHtml = fields.map(function (field) {
-			const regId = activeDetail ? activeDetail.regId : '';
-			let control = '<span class="procedure-detail-info-value">' + escapeHtml(field.value) + '</span>';
-			let labelTag = 'span';
-			let labelFor = '';
-
-			if (field.field) {
-				control = renderBarcodeFieldControl(field.field, field.value, editable, payload.id, regId);
-				labelTag = 'label';
-				labelFor = ' for="procedureBarcodeField_' + field.field + '"';
-			} else if (field.productField) {
-				control = renderProductFieldControl(field.productField, field.value, editable, payload.id, regId);
-				labelTag = 'label';
-				labelFor = ' for="procedureProductField_' + field.productField + '"';
+			if (index < 0 || used[index]) {
+				return;
 			}
 
-			return '<div class="procedure-detail-info-item">' +
-				'<' + labelTag + ' class="procedure-detail-info-label"' + labelFor + '>' + escapeHtml(field.label) + '</' + labelTag + '>' +
-				control +
-			'</div>';
-		}).join('');
+			used[index] = true;
+			primary.push(detailFieldFromColumn(columns[index], cells[index]));
+		});
 
+		columns.forEach(function (column, index) {
+			if (used[index]) {
+				return;
+			}
+
+			extra.push(detailFieldFromColumn(column, cells[index]));
+		});
+
+		extra.push(
+			{ label: t('reg_procedure'), value: payload.procedure_number || '', field: '', productField: '' },
+			{ label: t('reg_zip_file'), value: payload.file_name || '', field: '', productField: '' },
+			{ label: t('reg_processor'), value: payload.processor_name || '', field: '', productField: '' },
+			{ label: t('reg_uploaded'), value: payload.created_at || '', field: '', productField: '' }
+		);
+
+		const primaryHtml = primary.map(function (field) {
+			return renderDetailField(field, editable, payload.id, '');
+		}).join('');
+		const extraHtml = extra.map(function (field) {
+			return renderDetailField(field, editable, payload.id, 'procedure-detail-extra d-none');
+		}).join('');
+		const moreButton = extra.length
+			? '<button type="button" class="btn btn-sm btn-outline-secondary procedure-detail-more-toggle" aria-expanded="false">' +
+				escapeHtml(t('reg_show_more')) +
+			'</button>'
+			: '';
 		const warning = warningMessageFor(payload);
 
 		productDetailInfo.innerHTML =
 			'<div class="procedure-detail-info-grid">' +
-				summaryField(t('reg_status'), productStatusLabel(payload.item_status), 'procedureDetailStatusValue', true, 'procedure-detail-status-' + normalizeItemStatus(payload.item_status)) +
 				summaryField(t('reg_warning'), warning, 'procedureDetailWarningValue', warning !== '') +
 				renderRejectionReasonBlock(payload) +
-				fieldsHtml +
+				primaryHtml +
+				moreButton +
+				extraHtml +
 			'</div>';
 	}
 
@@ -4604,6 +4659,20 @@
 		});
 
 		productDetailInfo.addEventListener('click', function (event) {
+			const moreBtn = event.target.closest('.procedure-detail-more-toggle');
+
+			if (moreBtn) {
+				const expanded = moreBtn.getAttribute('aria-expanded') === 'true';
+				const next = !expanded;
+
+				moreBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+				moreBtn.textContent = t(next ? 'reg_show_less' : 'reg_show_more');
+				productDetailInfo.querySelectorAll('.procedure-detail-extra').forEach(function (item) {
+					item.classList.toggle('d-none', !next);
+				});
+				return;
+			}
+
 			const checkBtn = event.target.closest('.procedure-barcode-check');
 
 			if (checkBtn && !checkBtn.disabled) {

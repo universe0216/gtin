@@ -135,7 +135,7 @@ try
 		$org_n = $start_org + $o;
 		$gs1_prefix = str_pad((string) (690000000 + $org_n), 9, '0', STR_PAD_LEFT);
 		$location_id = (int) $locations[$o % count($locations)];
-		$currency = ($o % 2 === 0) ? 2 : 1;
+		$currency = ($o % 2 === 0) ? 1 : 2;
 
 		$insert_org->execute(array(
 			':name'         => 'Test Company '.$org_n,

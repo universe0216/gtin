@@ -10,21 +10,21 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 $config['barcode_1d_types'] = array(
 	'EAN-13',
-	// 'EAN-8',
+	'EAN-8',
+	'GS1-128',
 	// 'UPC-A',
 	// 'UPC-E',
 	'ITF-14',
-	'GS1-128',
-	'Code 128',
-	'Code 39',
+	// 'Code 128',
+	// 'Code 39',
 );
 
 $config['barcode_2d_types'] = array(
 	'QR',
-	'Data Matrix',
-	'GS1 DataMatrix',
+	// 'Data Matrix',
+	// 'GS1 DataMatrix',
 	'PDF417',
-	'Aztec',
+	// 'Aztec',
 );
 
 /*

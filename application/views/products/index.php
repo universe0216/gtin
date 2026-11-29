@@ -117,5 +117,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 		'detail'                  => $detail_config ?? NULL,
 		'barcode1dTypes'          => barcode_1d_type_options(),
 		'barcode2dTypes'          => barcode_2d_type_options(),
+		'currencyOptions'         => currency_options_for_js(),
 	)); ?>;
 </script>

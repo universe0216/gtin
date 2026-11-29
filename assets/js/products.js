@@ -54,6 +54,7 @@
 		organization_name: 200,
 		processor_name: 160,
 		price: 120,
+		currency: 130,
 		reg_date: 160,
 		test_status: 140,
 		deleted_at: 160,
@@ -107,6 +108,22 @@
 
 	const barcode1dTypeOptions = config.barcode1dTypes || [];
 	const barcode2dTypeOptions = config.barcode2dTypes || [];
+	const currencyOptions = config.currencyOptions || [];
+	const currencyByValue = {};
+
+	currencyOptions.forEach(function (option) {
+		currencyByValue[String(option.value)] = option;
+	});
+
+	function currencyLabel(value) {
+		const option = currencyByValue[String(value == null ? '' : value)];
+
+		return option ? String(option.label || '') : (value == null ? '' : String(value));
+	}
+
+	function currencyRenderer(row, column, value) {
+		return '<div class="jqx-grid-cell-left-align" style="margin-top:6px;">' + escapeHtml(currencyLabel(value)) + '</div>';
+	}
 
 	function listFilterColumn(options) {
 		const items = (options || []).map(function (value) {
@@ -167,6 +184,28 @@
 
 		if (column.key === 'barcode_2d_type') {
 			Object.assign(gridColumn, listFilterColumn(barcode2dTypeOptions));
+		}
+
+		if (column.key === 'currency') {
+			const filterItems = currencyOptions.map(function (option) {
+				return {
+					label: option.label,
+					value: String(option.value),
+				};
+			});
+			gridColumn.filtertype = 'list';
+			gridColumn.filteritems = filterItems;
+			gridColumn.createfilterwidget = function (columnInfo, columnElement, widget) {
+				widget.jqxDropDownList({
+					autoDropDownHeight: true,
+					placeHolder: ' ',
+					source: filterItems,
+					displayMember: 'label',
+					valueMember: 'value',
+					popupZIndex: 999999,
+				});
+			};
+			gridColumn.cellsrenderer = currencyRenderer;
 		}
 
 		if (column.key === 'name' && (detailEnabled || rowAction.enabled)) {

@@ -135,6 +135,148 @@ function currency_options_for_js()
 }
 
 /**
+ * Words that mark a currency inside an imported price, in lookup order.
+ * English Domestic/Foreign are always recognized. The active language
+ * label is included when it differs, so a translated price still maps
+ * to the configured 1 = domestic, 2 = foreign values.
+ */
+function price_currency_markers()
+{
+	$by_key = array();
+
+	foreach (currency_options_raw() as $option)
+	{
+		$key = (string) ($option['label_key'] ?? '');
+		$value = trim((string) ($option['value'] ?? ''));
+
+		if ($key === '' || $value === '' || ! ctype_digit($value))
+		{
+			continue;
+		}
+
+		$by_key[$key] = (int) $value;
+	}
+
+	$words = array();
+	$add = function ($word, $currency) use (&$words) {
+		$word = trim((string) $word);
+
+		if ($word === '' || $currency === NULL)
+		{
+			return;
+		}
+
+		$key = function_exists('mb_strtolower')
+			? mb_strtolower($word, 'UTF-8')
+			: strtolower($word);
+		$words[$key] = array(
+			'word'     => $word,
+			'currency' => (int) $currency,
+		);
+	};
+
+	if (isset($by_key['currency_domestic']))
+	{
+		$add('Domestic', $by_key['currency_domestic']);
+
+		if (function_exists('app_line'))
+		{
+			$add(app_line('currency_domestic'), $by_key['currency_domestic']);
+		}
+	}
+
+	if (isset($by_key['currency_foreign']))
+	{
+		$add('Foreign', $by_key['currency_foreign']);
+
+		if (function_exists('app_line'))
+		{
+			$add(app_line('currency_foreign'), $by_key['currency_foreign']);
+		}
+	}
+
+	return array_values($words);
+}
+
+/**
+ * Split an imported price into a numeric amount and a currency code.
+ *
+ * "Domestic 10000" -> price 10000, currency 1.
+ * "Foreign 150"    -> price 150, currency 2.
+ * "2200"           -> price 2200, currency unchanged by the caller.
+ * A price with no recognizable amount is kept as trimmed text.
+ */
+function price_standardize($value)
+{
+	$original = trim((string) $value);
+
+	if ($original === '')
+	{
+		return array(
+			'price'    => NULL,
+			'currency' => NULL,
+			'found'    => FALSE,
+		);
+	}
+
+	$text = $original;
+	$found_values = array();
+
+	foreach (price_currency_markers() as $marker)
+	{
+		$pattern = '/(?<![[:alpha:]])'.preg_quote($marker['word'], '/').'(?![[:alpha:]])/iu';
+
+		if ( ! preg_match($pattern, $text))
+		{
+			continue;
+		}
+
+		$found_values[(string) $marker['currency']] = (int) $marker['currency'];
+		$text = preg_replace($pattern, ' ', $text);
+	}
+
+	$currency = NULL;
+	$found = FALSE;
+
+	if (count($found_values) === 1)
+	{
+		$found = TRUE;
+		$currency = (int) reset($found_values);
+	}
+
+	$price = NULL;
+
+	if (preg_match('/[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/', (string) $text, $matches))
+	{
+		$number = str_replace(',', '', $matches[0]);
+
+		if (isset($number[0]) && $number[0] === '+')
+		{
+			$number = substr($number, 1);
+		}
+
+		$price = $number;
+	}
+	elseif ( ! $found)
+	{
+		$price = $original;
+	}
+
+	if (is_string($price) && $price !== '')
+	{
+		$price = function_exists('mb_substr')
+			? mb_substr($price, 0, 255)
+			: substr($price, 0, 255);
+	}
+
+	return array(
+		'price'    => ($price === '' || $price === NULL) ? NULL : $price,
+		'currency' => $currency,
+		'found'    => $found,
+	);
+}
+
+/**
  * Build CodeIgniter in_list rule including empty.
  */
 function currency_in_list_rule()

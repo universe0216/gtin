@@ -491,6 +491,8 @@ $lang['books_note'] = '前 3 位数字标识 GS1 成员组织。';
 $lang['books_empty'] = '没有匹配的国家代码。';
 $lang['books_spreadsheet_missing'] = '电子表格库不可用。请运行 composer install。';
 
+$lang['reg_show_more'] = '显示更多';
+$lang['reg_show_less'] = '收起';
 $lang['reg_procedure'] = '流程编号';
 $lang['reg_organization'] = '组织';
 $lang['reg_processor'] = '处理人';
