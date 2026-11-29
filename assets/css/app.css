@@ -1740,16 +1740,55 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 }
 
 .procedure-detail-info-panel {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
 	border-right: 1px solid var(--app-border);
+	background-color: var(--app-bg);
+}
+
+.procedure-detail-info {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 1.5rem 1.75rem;
+}
+
+.procedure-detail-barcode-form {
+	flex: 0 0 auto;
+	border-top: 1px solid var(--app-border);
+	background-color: var(--app-surface);
+	padding: 0.9rem 1.75rem;
+	min-width: 0;
+}
+
+.procedure-detail-barcode-form:empty {
+	display: none;
 }
 
 .procedure-detail-side-panel {
 	display: flex;
 	flex-direction: column;
+	min-width: 0;
 	min-height: 0;
-	height: 100%;
 	overflow: hidden;
 	background-color: var(--app-surface);
+}
+
+.procedure-detail-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	flex-shrink: 0;
+	margin-top: auto;
+	border-top: 1px solid var(--app-border);
+	background-color: var(--app-surface);
+	padding: 0.9rem 1.5rem;
 }
 
 .procedure-detail-tabs {
@@ -1950,16 +1989,6 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 	color: #64748b;
 }
 
-.procedure-detail-info-panel {
-	padding: 1.5rem 1.75rem;
-	min-height: 0;
-	height: 100%;
-	overflow-x: hidden;
-	overflow-y: auto;
-	overscroll-behavior: contain;
-	background-color: var(--app-bg);
-}
-
 .procedure-detail-reject-reason-label {
 	color: #f87171;
 }
@@ -1983,16 +2012,6 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 .procedure-detail-reject-reason-input[readonly],
 .procedure-detail-reject-reason-input:disabled {
 	cursor: default;
-}
-
-.procedure-detail-footer {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem;
-	border-top: 1px solid var(--app-border);
-	background-color: var(--app-surface);
-	padding: 0.9rem 1.5rem;
 }
 
 .procedure-detail-footer-reason {
@@ -2262,13 +2281,14 @@ select.procedure-detail-info-input option {
 @media (max-width: 991.98px) {
 	.procedure-detail-layout {
 		grid-template-columns: 1fr;
-		grid-template-rows: auto 1fr;
+		grid-template-rows: auto minmax(0, 1fr);
+		overflow: auto;
 	}
 
 	.procedure-detail-info-panel {
 		border-right: none;
 		border-bottom: 1px solid var(--app-border);
-		max-height: 40vh;
+		max-height: 45vh;
 	}
 
 	.procedure-barcode-preview-grid {

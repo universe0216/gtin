@@ -222,8 +222,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 			<div class="modal-body p-0 procedure-detail-body">
 				<div class="procedure-detail-layout">
 					<div class="procedure-detail-info-panel">
-
 						<div id="procedureDetailInfo" class="procedure-detail-info"></div>
+						<div id="procedureDetailBarcodes" class="procedure-detail-barcode-form"></div>
 					</div>
 					<div class="procedure-detail-side-panel">
 						<ul class="nav nav-tabs procedure-detail-tabs" id="procedureDetailTabs" role="tablist">
@@ -293,25 +293,22 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 								</div>
 							</div>
 						</div>
+						<div class="procedure-detail-actions">
+							<div class="d-flex flex-wrap gap-2">
+								<button type="button" class="btn btn-outline-warning" id="procedureDetailResetBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_reset')); ?></button>
+								<button type="button" class="btn btn-success" id="procedureDetailAcceptBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_accept')); ?></button>
+								<button type="button" class="btn btn-outline-danger" id="procedureDetailRejectBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_reject')); ?></button>
+							</div>
+							<button type="button" class="btn btn-outline-secondary" id="procedureDetailPrevBtn" data-mdb-ripple-init disabled>
+								<i class="fas fa-chevron-left me-1"></i> <?php echo html_escape(app_line('common_previous')); ?>
+							</button>
+							<button type="button" class="btn btn-outline-secondary" id="procedureDetailNextBtn" data-mdb-ripple-init disabled>
+								<?php echo html_escape(app_line('common_next')); ?> <i class="fas fa-chevron-right ms-1"></i>
+							</button>
+							<button type="button" class="btn btn-outline-secondary" data-mdb-dismiss="modal" data-mdb-ripple-init><?php echo html_escape(app_line('common_close')); ?></button>
+						</div>
 					</div>
 				</div>
-			</div>
-			<div class="modal-footer procedure-detail-footer">
-				<span class="procedure-detail-footer-reason me-auto" id="procedureDetailReason" hidden></span>
-				<span class="procedure-assignable-barcode text-muted small me-auto" id="assignable_barcode"></span>
-				<div class="d-flex flex-wrap gap-2">
-					<button type="button" class="btn btn-outline-warning" id="procedureDetailResetBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_reset')); ?></button>
-					<button type="button" class="btn btn-success" id="procedureDetailAcceptBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_accept')); ?></button>
-					<button type="button" class="btn btn-outline-danger" id="procedureDetailRejectBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_reject')); ?></button>
-				</div>
-				<button type="button" class="btn btn-outline-secondary" id="procedureDetailPrevBtn" data-mdb-ripple-init disabled>
-					<i class="fas fa-chevron-left me-1"></i> <?php echo html_escape(app_line('common_previous')); ?>
-				</button>
-				<button type="button" class="btn btn-outline-secondary" id="procedureDetailNextBtn" data-mdb-ripple-init disabled>
-					<?php echo html_escape(app_line('common_next')); ?> <i class="fas fa-chevron-right ms-1"></i>
-				</button>
-				
-				<button type="button" class="btn btn-outline-secondary" data-mdb-dismiss="modal" data-mdb-ripple-init><?php echo html_escape(app_line('common_close')); ?></button>
 			</div>
 		</div>
 	</div>

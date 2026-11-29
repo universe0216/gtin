@@ -66,6 +66,7 @@
 	const productModalTitle = document.getElementById('procedureProductModalLabel');
 	const productDetailImageGallery = document.getElementById('procedureDetailImageGallery');
 	const productDetailInfo = document.getElementById('procedureDetailInfo');
+	const productDetailBarcodes = document.getElementById('procedureDetailBarcodes');
 	const productDetailFooterMeta = document.getElementById('procedureDetailFooterMeta');
 	const productDetailReason = document.getElementById('procedureDetailReason');
 	const productDetailPrevBtn = document.getElementById('procedureDetailPrevBtn');
@@ -801,13 +802,11 @@
 		tab.rows[rowIndex].cells = cells;
 		refreshGridRow(regId, rowIndex);
 
-		if (productDetailInfo) {
-			const input = productDetailInfo.querySelector('[data-barcode-field="barcode_1d"]');
+		const input = barcodeFieldInput('barcode_1d');
 
-			if (input && String(input.getAttribute('data-item-id')) === String(tab.rows[rowIndex].id)) {
-				input.value = barcodeValue;
-				input.setAttribute('data-saved-value', barcodeValue);
-			}
+		if (input && String(input.getAttribute('data-item-id')) === String(tab.rows[rowIndex].id)) {
+			input.value = barcodeValue;
+			input.setAttribute('data-saved-value', barcodeValue);
 		}
 	}
 
@@ -906,9 +905,17 @@
 	}
 
 	function barcodeFieldInput(field) {
-		return productDetailInfo
-			? productDetailInfo.querySelector('[data-barcode-field="' + field + '"]')
-			: null;
+		const selector = '[data-barcode-field="' + field + '"]';
+
+		if (productDetailBarcodes) {
+			const input = productDetailBarcodes.querySelector(selector);
+
+			if (input) {
+				return input;
+			}
+		}
+
+		return productDetailInfo ? productDetailInfo.querySelector(selector) : null;
 	}
 
 	function barcodeAcceptMessage(problem) {
@@ -938,12 +945,14 @@
 	}
 
 	function clearBarcodeFieldInvalid() {
-		if (!productDetailInfo) {
-			return;
-		}
+		[productDetailBarcodes, productDetailInfo].forEach(function (root) {
+			if (!root) {
+				return;
+			}
 
-		productDetailInfo.querySelectorAll('.is-invalid').forEach(function (input) {
-			input.classList.remove('is-invalid');
+			root.querySelectorAll('.is-invalid').forEach(function (input) {
+				input.classList.remove('is-invalid');
+			});
 		});
 	}
 
@@ -2465,16 +2474,18 @@
 		});
 		barcodeSaveTimers.clear();
 
-		if (!productDetailInfo) {
-			return;
-		}
-
-		productDetailInfo.querySelectorAll('[data-barcode-field]').forEach(function (input) {
-			const key = (input.getAttribute('data-item-id') || '') + ':' + (input.getAttribute('data-barcode-field') || '');
-
-			if (pendingKeys.indexOf(key) !== -1) {
-				saveBarcodeField(input);
+		[productDetailBarcodes, productDetailInfo].forEach(function (root) {
+			if (!root) {
+				return;
 			}
+
+			root.querySelectorAll('[data-barcode-field]').forEach(function (input) {
+				const key = (input.getAttribute('data-item-id') || '') + ':' + (input.getAttribute('data-barcode-field') || '');
+
+				if (pendingKeys.indexOf(key) !== -1) {
+					saveBarcodeField(input);
+				}
+			});
 		});
 	}
 
@@ -2493,6 +2504,9 @@
 		['intertele phone'],
 		['fax'],
 		['email'],
+	];
+
+	const DETAIL_BARCODE_COLUMN_NAMES = [
 		['type of 1d barcode'],
 		['1d barcode', 'barcode'],
 		['type of 2d barcode'],
@@ -2540,18 +2554,24 @@
 		const editable = payload.imported || String(payload.status || '').toLowerCase() !== 'completed';
 		const used = {};
 		const primary = [];
+		const barcodes = [];
 		const extra = [];
 
-		DETAIL_PRIMARY_COLUMN_NAMES.forEach(function (names) {
-			const index = findColumnIndex(columns, names);
+		function takeDetailFields(names, target) {
+			names.forEach(function (columnNames) {
+				const index = findColumnIndex(columns, columnNames);
 
-			if (index < 0 || used[index]) {
-				return;
-			}
+				if (index < 0 || used[index]) {
+					return;
+				}
 
-			used[index] = true;
-			primary.push(detailFieldFromColumn(columns[index], cells[index]));
-		});
+				used[index] = true;
+				target.push(detailFieldFromColumn(columns[index], cells[index]));
+			});
+		}
+
+		takeDetailFields(DETAIL_PRIMARY_COLUMN_NAMES, primary);
+		takeDetailFields(DETAIL_BARCODE_COLUMN_NAMES, barcodes);
 
 		columns.forEach(function (column, index) {
 			if (used[index]) {
@@ -2589,6 +2609,16 @@
 				moreButton +
 				extraHtml +
 			'</div>';
+
+		if (productDetailBarcodes) {
+			productDetailBarcodes.innerHTML = barcodes.length
+				? '<div class="procedure-detail-info-grid">' +
+					barcodes.map(function (field) {
+						return renderDetailField(field, editable, payload.id, '');
+					}).join('') +
+				'</div>'
+				: '';
+		}
 	}
 
 	// ---------------------------------------------------------------- images
@@ -4735,6 +4765,67 @@
 		});
 	}
 
+	function handleBarcodeFieldInput(event) {
+		const input = event.target.closest('[data-barcode-field]');
+
+		if (!input || input.disabled || input.tagName === 'SELECT') {
+			return;
+		}
+
+		input.classList.remove('is-invalid');
+
+		const field = input.getAttribute('data-barcode-field');
+
+		if (field === 'barcode_1d' || field === 'barcode_2d') {
+			syncBarcodeTabFromFields({ showTab: true });
+		}
+
+		scheduleBarcodeFieldSave(input);
+	}
+
+	function handleBarcodeFieldClick(event) {
+		const checkBtn = event.target.closest('.procedure-barcode-check');
+
+		if (checkBtn && !checkBtn.disabled) {
+			checkBarcode(checkBtn);
+			return;
+		}
+
+		const assignBtn = event.target.closest('.procedure-barcode-auto-assign');
+
+		if (assignBtn && !assignBtn.disabled) {
+			autoAssignBarcode(assignBtn);
+			return;
+		}
+
+		const generateBtn = event.target.closest('.procedure-barcode-auto-generate');
+
+		if (generateBtn && !generateBtn.disabled) {
+			autoGenerateBarcode2d(generateBtn);
+		}
+	}
+
+	function handleBarcodeFieldChange(event) {
+		const input = event.target.closest('[data-barcode-field]');
+
+		if (!input || input.disabled || input.tagName !== 'SELECT') {
+			return;
+		}
+
+		input.classList.remove('is-invalid');
+		scheduleBarcodeFieldSave(input);
+
+		const field = input.getAttribute('data-barcode-field');
+
+		if (field === 'barcode_1d_type' || field === 'barcode_2d_type') {
+			syncBarcodeTabFromFields();
+		}
+
+		if (field === 'barcode_1d_type') {
+			syncGs1AiSelector(input);
+		}
+	}
+
 	if (productDetailInfo) {
 		productDetailInfo.addEventListener('input', function (event) {
 			const reasonInput = event.target.closest('.procedure-detail-reject-reason-input');
@@ -4745,21 +4836,7 @@
 				return;
 			}
 
-			const input = event.target.closest('[data-barcode-field]');
-
-			if (!input || input.disabled || input.tagName === 'SELECT') {
-				return;
-			}
-
-			input.classList.remove('is-invalid');
-
-			const field = input.getAttribute('data-barcode-field');
-
-			if (field === 'barcode_1d' || field === 'barcode_2d') {
-				syncBarcodeTabFromFields({ showTab: true });
-			}
-
-			scheduleBarcodeFieldSave(input);
+			handleBarcodeFieldInput(event);
 		});
 
 		productDetailInfo.addEventListener('click', function (event) {
@@ -4777,46 +4854,25 @@
 				return;
 			}
 
-			const checkBtn = event.target.closest('.procedure-barcode-check');
-
-			if (checkBtn && !checkBtn.disabled) {
-				checkBarcode(checkBtn);
-				return;
-			}
-
-			const assignBtn = event.target.closest('.procedure-barcode-auto-assign');
-
-			if (assignBtn && !assignBtn.disabled) {
-				autoAssignBarcode(assignBtn);
-				return;
-			}
-
-			const generateBtn = event.target.closest('.procedure-barcode-auto-generate');
-
-			if (generateBtn && !generateBtn.disabled) {
-				autoGenerateBarcode2d(generateBtn);
-			}
+			handleBarcodeFieldClick(event);
 		});
 
 		productDetailInfo.addEventListener('change', function (event) {
-			const input = event.target.closest('[data-barcode-field]');
+			handleBarcodeFieldChange(event);
+		});
+	}
 
-			if (!input || input.disabled || input.tagName !== 'SELECT') {
-				return;
-			}
+	if (productDetailBarcodes) {
+		productDetailBarcodes.addEventListener('input', function (event) {
+			handleBarcodeFieldInput(event);
+		});
 
-			input.classList.remove('is-invalid');
-			scheduleBarcodeFieldSave(input);
+		productDetailBarcodes.addEventListener('click', function (event) {
+			handleBarcodeFieldClick(event);
+		});
 
-			const field = input.getAttribute('data-barcode-field');
-
-			if (field === 'barcode_1d_type' || field === 'barcode_2d_type') {
-				syncBarcodeTabFromFields();
-			}
-
-			if (field === 'barcode_1d_type') {
-				syncGs1AiSelector(input);
-			}
+		productDetailBarcodes.addEventListener('change', function (event) {
+			handleBarcodeFieldChange(event);
 		});
 	}
 
