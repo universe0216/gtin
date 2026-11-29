@@ -2136,6 +2136,30 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 	display: contents;
 }
 
+.messages-index-col,
+.messages-index {
+	width: 2.5rem;
+	color: var(--app-text-muted);
+}
+
+.messages-condition,
+.messages-condition-sample {
+	white-space: pre-wrap;
+	font-size: 0.75rem;
+	color: var(--app-text-muted);
+}
+
+.procedure-reject-message {
+	text-align: left;
+	white-space: pre-wrap;
+}
+
+.procedure-reject-message.active {
+	color: #fff;
+	background: rgba(239, 68, 68, 0.25);
+	border-color: rgba(239, 68, 68, 0.8);
+}
+
 .procedure-detail-more-toggle {
 	grid-column: 1 / -1;
 	justify-self: start;

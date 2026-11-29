@@ -355,7 +355,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 </div>
 
 <div class="modal fade" id="procedureRejectModal" tabindex="-1" aria-labelledby="procedureRejectModalLabel" aria-hidden="true">
-	<div class="modal-dialog modal-dialog-centered">
+	<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
 		<div class="modal-content">
 			<div class="modal-header">
 				<h5 class="modal-title" id="procedureRejectModalLabel"><?php echo html_escape(app_line('reg_reject_title')); ?></h5>
@@ -363,6 +363,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 			</div>
 			<div class="modal-body">
 				<p class="text-muted small mb-3" id="procedureRejectModalMeta">—</p>
+				<div id="procedureRejectMessages" class="procedure-reject-messages d-none mb-3">
+					<div class="form-label mb-2"><?php echo html_escape(app_line('reg_reject_messages')); ?></div>
+					<div id="procedureRejectMessageList" class="d-grid gap-2"></div>
+				</div>
 				<label class="form-label" for="procedureRejectReasonInput"><?php echo html_escape(app_line('common_reason')); ?></label>
 				<textarea
 					class="form-control"
@@ -413,6 +417,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 		itemStatuses: <?php echo json_encode(registration_item_statuses()); ?>,
 		barcode1dTypes: <?php echo json_encode(barcode_1d_type_options()); ?>,
 		barcode2dTypes: <?php echo json_encode(barcode_2d_type_options()); ?>,
+		messagesUrl: <?php echo json_encode(site_url('messages/available')); ?>,
 		default1dType: 'EAN 13',
 		default2dType: 'QR'
 	};

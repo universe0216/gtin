@@ -82,6 +82,8 @@
 	const procedureDetailTabsEl = document.getElementById('procedureDetailTabs');
 	const rejectModalEl = document.getElementById('procedureRejectModal');
 	const rejectModalMeta = document.getElementById('procedureRejectModalMeta');
+	const rejectMessagesWrap = document.getElementById('procedureRejectMessages');
+	const rejectMessageList = document.getElementById('procedureRejectMessageList');
 	const rejectReasonInput = document.getElementById('procedureRejectReasonInput');
 	const rejectReasonError = document.getElementById('procedureRejectReasonError');
 	const confirmRejectBtn = document.getElementById('procedureConfirmRejectBtn');
@@ -1148,6 +1150,7 @@
 		}
 
 		resetRejectModal();
+		loadRejectMessages();
 		modal.show();
 
 		if (rejectReasonInput) {
@@ -1247,6 +1250,84 @@
 		return rejectModal;
 	}
 
+	function rejectProductFields() {
+		return {
+			name: selectedProductName(),
+			standard_number: selectedCell(['standard']),
+			brand: selectedCell(['brand']),
+			size_of_brand: selectedCell(['size of brand']),
+			package_type: selectedCell(['package type']),
+			effective_period: selectedCell(['perios before expired', 'period before expired']),
+			effect: selectedCell(['effect']),
+			usage: selectedCell(['usage']),
+			price: selectedCell(['price']),
+			factory_name: selectedFactoryName(),
+			description: selectedCell(['notes', 'description']),
+			barcode_1d: selectedCell(['1d barcode', 'barcode']),
+			barcode_1d_type: selectedCell(['type of 1d barcode']),
+			barcode_2d: selectedCell(['2d barcode']),
+			barcode_2d_type: selectedCell(['type of 2d barcode']),
+			request_org: selectedCell(['requet_org']),
+		};
+	}
+
+	let rejectMessageRequest = 0;
+
+	function clearRejectMessages() {
+		rejectMessageRequest += 1;
+
+		if (rejectMessageList) {
+			rejectMessageList.innerHTML = '';
+		}
+
+		if (rejectMessagesWrap) {
+			rejectMessagesWrap.classList.add('d-none');
+		}
+	}
+
+	function loadRejectMessages() {
+		clearRejectMessages();
+
+		if (!config.messagesUrl) {
+			return;
+		}
+
+		const requestId = rejectMessageRequest;
+		const formData = new FormData();
+		const fields = rejectProductFields();
+
+		Object.keys(fields).forEach(function (key) {
+			formData.append('fields[' + key + ']', fields[key] || '');
+		});
+
+		fetchApi(config.messagesUrl, {
+			method: 'POST',
+			body: formData,
+		}).then(function (result) {
+			if (requestId !== rejectMessageRequest || !rejectMessageList || !rejectMessagesWrap) {
+				return;
+			}
+
+			const messages = (result && result.data) || [];
+
+			if (!messages.length) {
+				return;
+			}
+
+			rejectMessageList.innerHTML = messages.map(function (message) {
+				return '<button type="button" class="btn btn-outline-secondary btn-sm procedure-reject-message" data-content="' +
+					escapeAttr(message.content || '') + '">' +
+					escapeHtml(message.content || '') +
+				'</button>';
+			}).join('');
+			rejectMessagesWrap.classList.remove('d-none');
+		}).catch(function () {
+			if (requestId === rejectMessageRequest) {
+				clearRejectMessages();
+			}
+		});
+	}
+
 	function resetRejectModal() {
 		if (rejectReasonInput) {
 			rejectReasonInput.value = '';
@@ -1259,6 +1340,8 @@
 		if (confirmRejectBtn) {
 			confirmRejectBtn.disabled = false;
 		}
+
+		clearRejectMessages();
 	}
 
 	function initDetailTabs() {
@@ -4567,6 +4650,27 @@
 
 	if (confirmRejectBtn) {
 		confirmRejectBtn.addEventListener('click', confirmRejectProduct);
+	}
+
+	if (rejectMessageList) {
+		rejectMessageList.addEventListener('click', function (event) {
+			const button = event.target.closest('.procedure-reject-message');
+
+			if (!button || !rejectReasonInput) {
+				return;
+			}
+
+			rejectReasonInput.value = button.getAttribute('data-content') || '';
+			rejectMessageList.querySelectorAll('.procedure-reject-message').forEach(function (item) {
+				item.classList.toggle('active', item === button);
+			});
+
+			if (rejectReasonError) {
+				rejectReasonError.classList.add('d-none');
+			}
+
+			rejectReasonInput.focus();
+		});
 	}
 
 	if (productDetailRejectBtn) {
