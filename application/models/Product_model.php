@@ -278,10 +278,10 @@ class Product_model extends Basic_model {
 		return $ids;
 	}
 
-	public function count_by_organization($organization_id, $search = '', $normalized_key = '', array $filters = array())
+	public function count_by_organization($organization_id, $search = '', $normalized_key = '', array $filters = array(), $name = '')
 	{
 		$this->prepare_organization_products_query($organization_id);
-		$this->apply_organization_product_search_filters($search, $normalized_key);
+		$this->apply_organization_product_search_filters($search, $normalized_key, $name);
 		$this->apply_column_filters($filters);
 
 		return (int) $this->db->count_all_results();
@@ -297,10 +297,10 @@ class Product_model extends Basic_model {
 			->result_array();
 	}
 
-	public function get_paginated_by_organization($organization_id, $limit, $offset = 0, $search = '', $sort = array(), $normalized_key = '', array $filters = array())
+	public function get_paginated_by_organization($organization_id, $limit, $offset = 0, $search = '', $sort = array(), $normalized_key = '', array $filters = array(), $name = '')
 	{
 		$this->prepare_organization_products_query($organization_id);
-		$this->apply_organization_product_search_filters($search, $normalized_key);
+		$this->apply_organization_product_search_filters($search, $normalized_key, $name);
 		$this->apply_column_filters($filters);
 		$this->apply_list_order($sort);
 
@@ -372,8 +372,16 @@ class Product_model extends Basic_model {
 			->where('products.org_id', (int) $organization_id);
 	}
 
-	protected function apply_organization_product_search_filters($search, $normalized_key = '')
+	protected function apply_organization_product_search_filters($search, $normalized_key = '', $name = '')
 	{
+		$name = trim((string) $name);
+
+		if ($name !== '')
+		{
+			$this->db->like('products.name', $name);
+			return;
+		}
+
 		$search = trim((string) $search);
 
 		if ($search !== '')
@@ -469,6 +477,45 @@ class Product_model extends Basic_model {
 			->limit(1)
 			->get()
 			->row_array();
+	}
+
+	public function find_named_with_barcode($organization_id, $name)
+	{
+		$name = trim((string) $name);
+
+		if ($name === '' || (int) $organization_id < 1)
+		{
+			return NULL;
+		}
+
+		$rows = $this->db
+			->from($this->table)
+			->where('org_id', (int) $organization_id)
+			->where('name', $name)
+			->where('barcode_1d IS NOT NULL', NULL, FALSE)
+			->where('barcode_1d !=', '')
+			->order_by('id', 'ASC')
+			->get()
+			->result_array();
+
+		$fallback = NULL;
+
+		foreach ($rows as $row)
+		{
+			$digits = preg_replace('/\D/', '', (string) ($row['barcode_1d'] ?? ''));
+
+			if (strlen($digits) === 13)
+			{
+				return $row;
+			}
+
+			if ($fallback === NULL)
+			{
+				$fallback = $row;
+			}
+		}
+
+		return $fallback;
 	}
 
 	public function find_by_global_id($global_id)

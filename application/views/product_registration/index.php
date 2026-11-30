@@ -236,6 +236,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 							<li class="nav-item" role="presentation">
 								<button class="nav-link" id="procedureDetailTabBarcodesBtn" data-mdb-tab-init data-mdb-target="#procedureDetailTabBarcodes" type="button" role="tab" aria-controls="procedureDetailTabBarcodes" aria-selected="false"><?php echo html_escape(app_line('reg_barcodes')); ?></button>
 							</li>
+							<li class="nav-item" role="presentation">
+								<button class="nav-link" id="procedureDetailTabMessagesBtn" data-mdb-tab-init data-mdb-target="#procedureDetailTabMessages" type="button" role="tab" aria-controls="procedureDetailTabMessages" aria-selected="false"><?php echo html_escape(app_line('nav_messages')); ?></button>
+							</li>
 						</ul>
 						<div class="tab-content procedure-detail-tab-content" id="procedureDetailTabContent">
 							<div class="tab-pane fade show active procedure-detail-tab-pane" id="procedureDetailTabImage" role="tabpanel" aria-labelledby="procedureDetailTabImageBtn">
@@ -247,9 +250,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 									<div class="procedure-available-ean-list" id="procedureAvailableEanList"></div>
 								</div>
 								<div class="procedure-similar-search d-flex flex-wrap align-items-center gap-2 mb-2">
-									<button type="button" class="btn btn-sm btn-outline-primary" id="procedureSimilarFindBtn" data-mdb-ripple-init>
-										<i class="fas fa-clone me-1" aria-hidden="true"></i><?php echo html_escape(app_line('reg_find_similar')); ?>
-									</button>
 									<div class="input-group input-group-sm procedure-similar-search-input">
 										<span class="input-group-text"><i class="fas fa-search" aria-hidden="true"></i></span>
 										<input
@@ -292,12 +292,16 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 									</div>
 								</div>
 							</div>
+							<div class="tab-pane fade procedure-detail-tab-pane" id="procedureDetailTabMessages" role="tabpanel" aria-labelledby="procedureDetailTabMessagesBtn">
+								<div class="form-label mb-2"><?php echo html_escape(app_line('reg_reject_messages')); ?></div>
+								<div id="procedureDetailMessageList" class="d-grid gap-2"></div>
+								<p class="text-muted small mb-0 d-none" id="procedureDetailMessageEmpty"><?php echo html_escape(app_line('messages_empty')); ?></p>
+							</div>
 						</div>
 						<div class="procedure-detail-actions">
 							<div class="d-flex flex-wrap gap-2">
 								<button type="button" class="btn btn-outline-warning" id="procedureDetailResetBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_reset')); ?></button>
-								<button type="button" class="btn btn-success" id="procedureDetailAcceptBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_accept')); ?></button>
-								<button type="button" class="btn btn-outline-danger" id="procedureDetailRejectBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_reject')); ?></button>
+								<button type="button" class="btn btn-primary" id="procedureDetailSaveBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_save')); ?></button>
 							</div>
 							<button type="button" class="btn btn-outline-secondary" id="procedureDetailPrevBtn" data-mdb-ripple-init disabled>
 								<i class="fas fa-chevron-left me-1"></i> <?php echo html_escape(app_line('common_previous')); ?>

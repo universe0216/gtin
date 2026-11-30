@@ -53,6 +53,23 @@ function barcode_normalize_1d_type($type)
 }
 
 /**
+ * ITF-14 from an EAN-13: prefix 1, check digit is the old check digit minus 3.
+ */
+function itf14_from_ean13($ean13)
+{
+	$digits = preg_replace('/\D/', '', (string) $ean13);
+
+	if (strlen($digits) !== 13)
+	{
+		return '';
+	}
+
+	$new_check = ((int) $digits[12] - 3 + 10) % 10;
+
+	return '1'.substr($digits, 0, 12).$new_check;
+}
+
+/**
  * Return empty, type, or format when a 1D barcode cannot be accepted.
  */
 function barcode_1d_problem($type, $value)

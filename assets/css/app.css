@@ -1766,6 +1766,14 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 	min-width: 0;
 }
 
+.procedure-barcode-decision {
+	margin-bottom: 0.75rem;
+}
+
+.procedure-barcode-reject .form-label {
+	margin-bottom: 0.35rem;
+}
+
 .procedure-detail-barcode-form:empty {
 	display: none;
 }

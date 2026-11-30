@@ -270,6 +270,8 @@ class Product_registration extends AuthenticatedController {
 		$was_pending = in_array($item['status'], array('pending', 'warning', 'rejected'), TRUE);
 		$barcode_1d_type = trim((string) $this->input->post('barcode_1d_type', FALSE));
 		$barcode_1d = trim((string) $this->input->post('barcode_1d', FALSE));
+		$barcode_2d_type = trim((string) $this->input->post('barcode_2d_type', FALSE));
+		$barcode_2d = trim((string) $this->input->post('barcode_2d', FALSE));
 		$problem = barcode_1d_problem($barcode_1d_type, $barcode_1d);
 
 		if ($problem !== NULL)
@@ -280,9 +282,20 @@ class Product_registration extends AuthenticatedController {
 			), 422);
 		}
 
+		if ((function_exists('mb_strlen') ? mb_strlen($barcode_2d) : strlen($barcode_2d)) > 255
+			|| (function_exists('mb_strlen') ? mb_strlen($barcode_2d_type) : strlen($barcode_2d_type)) > 50)
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('reg_barcode_too_long'),
+			), 422);
+		}
+
 		$info_json = $this->apply_posted_barcode_fields($item['info'], array(
 			'barcode_1d_type' => $barcode_1d_type,
 			'barcode_1d'      => $barcode_1d,
+			'barcode_2d_type' => $barcode_2d_type,
+			'barcode_2d'      => $barcode_2d,
 		));
 
 		if ($info_json === NULL)
@@ -745,6 +758,12 @@ class Product_registration extends AuthenticatedController {
 		}
 
 		$gs1_ai = trim((string) $this->input->post('gs1_ai', FALSE));
+
+		if (barcode_normalize_1d_type($barcode_type) === 'itf14')
+		{
+			return $this->auto_assign_itf14($info);
+		}
+
 		$result = $this->product_registration_processor->assign_factory_barcode($factory_name, $barcode_type, $reserved, $gs1_ai);
 		$messages = array(
 			'factory' => app_line('reg_factory_not_registered'),
@@ -766,6 +785,61 @@ class Product_registration extends AuthenticatedController {
 			'success' => TRUE,
 			'data'    => array(
 				'barcode' => $result['barcode'],
+			),
+		));
+	}
+
+	protected function auto_assign_itf14(array $info)
+	{
+		$this->load->model('organization_model');
+		$this->load->model('product_model');
+
+		$columns = $info['columns'] ?? array();
+		$cells = $info['cells'] ?? array();
+		$factory_name = $this->registration_cell($columns, $cells, array('factory name'));
+
+		if ($factory_name === '' && isset($cells[22]))
+		{
+			$factory_name = trim((string) $cells[22]);
+		}
+
+		$organization = $factory_name === '' ? NULL : $this->organization_model->get_by_name($factory_name);
+
+		if ( ! $organization)
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('reg_factory_not_registered'),
+			), 422);
+		}
+
+		$product_name = $this->registration_cell($columns, $cells, array('product name'));
+		$product = $product_name === ''
+			? NULL
+			: $this->product_model->find_named_with_barcode($organization['id'], $product_name);
+
+		if ( ! $product)
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('reg_itf14_product_not_found'),
+			), 422);
+		}
+
+		$itf14 = itf14_from_ean13($product['barcode_1d'] ?? '');
+
+		if ($itf14 === '')
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('reg_apply_ean13_required'),
+			), 422);
+		}
+
+		return $this->json_response(array(
+			'success' => TRUE,
+			'data'    => array(
+				'barcode' => $itf14,
 			),
 		));
 	}
@@ -895,14 +969,32 @@ class Product_registration extends AuthenticatedController {
 
 			if ($matched_global_id)
 			{
+				$registration_barcode = $row['barcode_1d'] ?? '';
+				$registration_type = $row['barcode_1d_type'] ?? '';
 				$row['barcode_1d'] = $existing['barcode_1d'];
 				$row['barcode_1d_type'] = $existing['barcode_1d_type'];
-				$row['barcode_2d'] = $this->barcode_2d_text(
+				$spec = $this->barcode_2d_spec(
 					$row['name'] ?? '',
-					$row['standard_number'] ?? '',
-					$row['effective_period'] ?? '',
-					$row['effect'] ?? ''
+					$registration_type,
+					$registration_barcode,
+					$row['package_type'] ?? '',
+					$row['effective_period'] ?? ''
 				);
+
+				if (stripos((string) ($row['name'] ?? ''), '(Expert)') === FALSE)
+				{
+					$row['barcode_2d'] = $spec['content'];
+				}
+				else
+				{
+					$row['barcode_2d'] = $this->limit_text($row['barcode_2d'] ?? '', 255);
+				}
+
+				if ($spec['type'] !== '')
+				{
+					$row['barcode_2d_type'] = $spec['type'];
+				}
+
 				$row['global_id'] = $existing['global_id'];
 			}
 
@@ -1284,6 +1376,8 @@ class Product_registration extends AuthenticatedController {
 		$field_columns = array(
 			'barcode_1d_type' => array('type of 1d barcode'),
 			'barcode_1d'      => array('1d barcode', 'barcode'),
+			'barcode_2d_type' => array('type of 2d barcode'),
+			'barcode_2d'      => array('2d barcode'),
 		);
 
 		foreach ($fields as $key => $value)
@@ -1297,7 +1391,12 @@ class Product_registration extends AuthenticatedController {
 
 			if ($cell_index === NULL)
 			{
-				return NULL;
+				if ($key === 'barcode_1d' || $key === 'barcode_1d_type')
+				{
+					return NULL;
+				}
+
+				continue;
 			}
 
 			while (count($cells) <= $cell_index)
@@ -1391,21 +1490,70 @@ class Product_registration extends AuthenticatedController {
 		return $value;
 	}
 
-	protected function barcode_2d_text($name, $standard, $period, $effect)
+	protected function ean13_from_itf14($barcode)
 	{
-		$content = implode(';', array(
-			trim((string) $name),
-			trim((string) $standard),
-			trim((string) $period),
-			trim((string) $effect),
-		));
+		$digits = preg_replace('/\D/', '', (string) $barcode);
 
-		if (function_exists('mb_substr'))
+		if (strlen($digits) === 13)
 		{
-			return mb_substr($content, 0, 255);
+			return $digits;
 		}
 
-		return substr($content, 0, 255);
+		if (strlen($digits) === 14 && $digits[0] === '1')
+		{
+			$old_check = ((int) $digits[13] + 3) % 10;
+
+			return substr($digits, 1, 12).$old_check;
+		}
+
+		return $digits;
+	}
+
+	protected function barcode_2d_spec($name, $barcode_1d_type, $barcode_1d, $package_size, $expiry, $phone = '', $fax = '', $email = '')
+	{
+		$name = trim((string) $name);
+		$expert = stripos($name, '(Expert)') !== FALSE;
+		$itf = barcode_normalize_1d_type($barcode_1d_type) === 'itf14';
+
+		if ($itf && ! $expert)
+		{
+			return array(
+				'type'    => 'PDF417',
+				'content' => $this->limit_text(
+					'(01)'.$this->ean13_from_itf14($barcode_1d).'(10)'.trim((string) $package_size).'/X',
+					255,
+					''
+				),
+			);
+		}
+
+		if ($expert)
+		{
+			return array(
+				'type'    => $itf ? 'QR' : '',
+				'content' => $this->limit_text(
+					'Tel:'.trim((string) $phone).';Fax:'.trim((string) $fax).';E-mail:'.trim((string) $email),
+					255,
+					''
+				),
+			);
+		}
+
+		return array(
+			'type'    => '',
+			'content' => $this->limit_text(implode(';', array(
+				$name,
+				trim((string) $package_size),
+				trim((string) $expiry),
+			)), 255, ''),
+		);
+	}
+
+	protected function barcode_2d_text($name, $package_type, $expiry, $phone = '', $fax = '', $email = '')
+	{
+		$spec = $this->barcode_2d_spec($name, '', '', $package_type, $expiry, $phone, $fax, $email);
+
+		return $spec['content'];
 	}
 
 	protected function registration_cell($columns, $cells, $names)
@@ -1638,12 +1786,14 @@ class Product_registration extends AuthenticatedController {
 		$barcode = $this->item_barcode_1d($item);
 		$qr_written = FALSE;
 		$qr_content = '';
+		$qr_type = '';
 		$info = $this->item_info($item);
 
 		if ($barcode !== '' && $this->needs_qr_content($info))
 		{
 			$qr_content = $this->auto_generated_barcode_2d($info);
-			$info = $this->write_2d_barcode_cells($info, $qr_content, 'QR');
+			$qr_type = $this->auto_generated_barcode_2d_type($info);
+			$info = $this->write_2d_barcode_cells($info, $qr_content, $qr_type !== '' ? $qr_type : 'QR');
 			$update['info'] = json_encode($info);
 			$qr_written = TRUE;
 		}
@@ -1674,7 +1824,7 @@ class Product_registration extends AuthenticatedController {
 					'id'              => (int) $item['id'],
 					'status'          => 'approved',
 					'barcode_2d'      => $qr_written ? $qr_content : '',
-					'barcode_2d_type' => $qr_written ? 'QR' : '',
+					'barcode_2d_type' => $qr_written ? ($qr_type !== '' ? $qr_type : 'QR') : '',
 				)),
 				'rejected' => array(),
 				'cleared'  => array(),
@@ -1865,6 +2015,13 @@ class Product_registration extends AuthenticatedController {
 
 		$info = $written;
 		$barcode_2d = $this->auto_generated_barcode_2d($info);
+		$forced_2d_type = $this->auto_generated_barcode_2d_type($info);
+
+		if ($forced_2d_type !== '')
+		{
+			$barcode_2d_type = $forced_2d_type;
+		}
+
 		$info = $this->write_2d_barcode_cells($info, $barcode_2d, $barcode_2d_type);
 		$info['overwrite_product_id'] = (int) $existing['id'];
 
@@ -2126,7 +2283,8 @@ class Product_registration extends AuthenticatedController {
 			}
 
 			$qr_content = $this->auto_generated_barcode_2d($info);
-			$info = $this->write_2d_barcode_cells($info, $qr_content, 'QR');
+			$qr_type = $this->auto_generated_barcode_2d_type($info);
+			$info = $this->write_2d_barcode_cells($info, $qr_content, $qr_type !== '' ? $qr_type : 'QR');
 
 			if ( ! $this->product_registration_item_model->update($item['id'], array(
 				'info'    => json_encode($info),
@@ -2162,6 +2320,7 @@ class Product_registration extends AuthenticatedController {
 						'barcode'         => $result['barcode'],
 						'barcode_1d_type' => $assign_type,
 						'barcode_2d'      => $qr_content,
+						'barcode_2d_type' => $qr_type !== '' ? $qr_type : 'QR',
 						'status'          => 'approved',
 					)),
 					'cleared'  => array(),
@@ -2297,14 +2456,28 @@ class Product_registration extends AuthenticatedController {
 
 	protected function auto_generated_barcode_2d($info)
 	{
+		return $this->barcode_2d_spec_from_info($info)['content'];
+	}
+
+	protected function auto_generated_barcode_2d_type($info)
+	{
+		return $this->barcode_2d_spec_from_info($info)['type'];
+	}
+
+	protected function barcode_2d_spec_from_info($info)
+	{
 		$columns = $info['columns'] ?? array();
 		$cells = $info['cells'] ?? array();
 
-		return $this->barcode_2d_text(
+		return $this->barcode_2d_spec(
 			$this->registration_cell($columns, $cells, array('product name')),
-			$this->registration_cell($columns, $cells, array('standard')),
+			$this->registration_cell($columns, $cells, array('type of 1d barcode')),
+			$this->registration_cell($columns, $cells, array('1d barcode', 'barcode')),
+			$this->registration_cell($columns, $cells, array('package size', 'package type', 'size of brand')),
 			$this->registration_cell($columns, $cells, array('perios before expired', 'period before expired', 'expiry date', 'expirydate')),
-			$this->registration_cell($columns, $cells, array('effect'))
+			$this->registration_cell($columns, $cells, array('intertele phone', 'phone', 'tel')),
+			$this->registration_cell($columns, $cells, array('fax')),
+			$this->registration_cell($columns, $cells, array('email', 'e-mail'))
 		);
 	}
 
@@ -2507,6 +2680,7 @@ class Product_registration extends AuthenticatedController {
 		$per_page = (int) $this->input->get('per_page');
 		$page = max(1, (int) $this->input->get('page'));
 		$search = trim((string) $this->input->get('q'));
+		$name = trim((string) $this->input->get('name'));
 		$mode = strtolower(trim((string) $this->input->get('mode')));
 		$similar_mode = ($mode === 'similar');
 		$incoming = $this->organization_products_incoming();
@@ -2553,7 +2727,7 @@ class Product_registration extends AuthenticatedController {
 				'processor_name',
 			))
 		);
-		$total = $this->product_model->count_by_organization($organization['id'], $search);
+		$total = $this->product_model->count_by_organization($organization['id'], $search, '', array(), $name);
 		$total_pages = max(1, (int) ceil($total / $per_page));
 		$page = min($page, $total_pages);
 		$offset = ($page - 1) * $per_page;
@@ -2562,7 +2736,10 @@ class Product_registration extends AuthenticatedController {
 			$per_page,
 			$offset,
 			$search,
-			$sort
+			$sort,
+			'',
+			array(),
+			$name
 		);
 
 		return $this->json_response(array(

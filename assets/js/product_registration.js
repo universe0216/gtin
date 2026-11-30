@@ -81,6 +81,8 @@
 	const procedureQrCode = document.getElementById('procedureQrCode');
 	const procedureQrEmpty = document.getElementById('procedureQrEmpty');
 	const procedureDetailTabsEl = document.getElementById('procedureDetailTabs');
+	const detailMessageList = document.getElementById('procedureDetailMessageList');
+	const detailMessageEmpty = document.getElementById('procedureDetailMessageEmpty');
 	const rejectModalEl = document.getElementById('procedureRejectModal');
 	const rejectModalMeta = document.getElementById('procedureRejectModalMeta');
 	const rejectMessagesWrap = document.getElementById('procedureRejectMessages');
@@ -90,11 +92,11 @@
 	const confirmRejectBtn = document.getElementById('procedureConfirmRejectBtn');
 	const productDetailRejectBtn = document.getElementById('procedureDetailRejectBtn');
 	const productDetailAcceptBtn = document.getElementById('procedureDetailAcceptBtn');
+	const productDetailSaveBtn = document.getElementById('procedureDetailSaveBtn');
 	const productDetailResetBtn = document.getElementById('procedureDetailResetBtn');
 	const similarSearchInput = document.getElementById('procedureSimilarSearch');
 	const similarClearBtn = document.getElementById('procedureSimilarClearBtn');
 	const similarSearchBtn = document.getElementById('procedureSimilarSearchBtn');
-	const similarFindBtn = document.getElementById('procedureSimilarFindBtn');
 	const similarOrgLabel = document.getElementById('procedureSimilarOrg');
 
 	let importModal;
@@ -105,7 +107,7 @@
 	let similarGridBound = false;
 	let similarReloadPending = false;
 	let similarQuery = '';
-	let similarMode = 'similar';
+	let similarMode = 'search';
 	let productImageViewer = null;
 	let productQrCodeInstance = null;
 	let barcode2dRenderToken = 0;
@@ -579,6 +581,11 @@
 		if (productDetailAcceptBtn) {
 			productDetailAcceptBtn.disabled = !acceptable;
 			productDetailAcceptBtn.classList.toggle('d-none', !acceptable);
+		}
+
+		if (productDetailSaveBtn) {
+			productDetailSaveBtn.disabled = !acceptable;
+			productDetailSaveBtn.classList.toggle('d-none', !acceptable);
 		}
 
 		if (productDetailResetBtn) {
@@ -1076,20 +1083,24 @@
 
 		clearBarcodeFieldInvalid();
 
-		if (productDetailAcceptBtn) {
-			productDetailAcceptBtn.disabled = true;
+		if (productDetailSaveBtn) {
+			productDetailSaveBtn.disabled = true;
 		}
 
 		const assignable = getAssignableBarcode(regId, rowIndex);
+		const barcode2dType = (barcodeFieldInput('barcode_2d_type') || { value: '' }).value.trim();
+		const barcode2dValue = (barcodeFieldInput('barcode_2d') || { value: '' }).value.trim();
 		const formData = new FormData();
 		formData.append('barcode_1d_type', barcodeType);
 		formData.append('barcode_1d', barcodeValue);
+		formData.append('barcode_2d_type', barcode2dType);
+		formData.append('barcode_2d', barcode2dValue);
 
 		if (assignable && assignable.ean13) {
 			formData.append('barcode', assignable.ean13);
 		}
 
-		['barcode_1d_type', 'barcode_1d'].forEach(function (field) {
+		['barcode_1d_type', 'barcode_1d', 'barcode_2d_type', 'barcode_2d'].forEach(function (field) {
 			const key = String(itemId) + ':' + field;
 			clearTimeout(barcodeSaveTimers.get(key));
 			barcodeSaveTimers.delete(key);
@@ -1097,7 +1108,7 @@
 				regId,
 				itemId,
 				field,
-				field === 'barcode_1d' ? barcodeValue : barcodeType
+				field === 'barcode_1d' ? barcodeValue : (field === 'barcode_2d' ? barcode2dValue : (field === 'barcode_2d_type' ? barcode2dType : barcodeType))
 			);
 		});
 
@@ -1108,7 +1119,7 @@
 			});
 		})
 			.then(function (result) {
-				['barcode_1d_type', 'barcode_1d'].forEach(function (field) {
+				['barcode_1d_type', 'barcode_1d', 'barcode_2d_type', 'barcode_2d'].forEach(function (field) {
 					const input = barcodeFieldInput(field);
 
 					if (input && String(input.getAttribute('data-item-id')) === String(itemId)) {
@@ -1118,14 +1129,7 @@
 
 				markRowAccepted(regId, rowIndex);
 				setRegistrationStatus(regId, result.data && result.data.registration_status);
-				showBarcodesTab();
-
-				const previewValue = assignable && assignable.barcode ? assignable.barcode : '';
-
-				typeBarcodeIntoInput(previewValue, function () {
-					setTimeout(advanceToNextRowAfterReview, 500);
-				});
-
+				syncBarcodeTabFromFields();
 				showToast(result.message, 'success');
 			})
 			.catch(function (error) {
@@ -1140,6 +1144,78 @@
 			.finally(function () {
 				updateReviewButtonState();
 			});
+	}
+
+	function selectedBarcodeDecision() {
+		const rejectBtn = productDetailBarcodes
+			? productDetailBarcodes.querySelector('[data-decision="reject"]')
+			: null;
+
+		return rejectBtn && rejectBtn.getAttribute('aria-pressed') === 'true' ? 'reject' : 'accept';
+	}
+
+	function saveRejectedDetail() {
+		if (!activeDetail || !canAcceptActiveRow()) {
+			return;
+		}
+
+		const regId = activeDetail.regId;
+		const rowIndex = activeDetail.rowIndex;
+		const row = getActiveRow();
+		const itemId = row ? row.id : null;
+
+		if (!itemId) {
+			showToast(t('reg_unable_reject'), 'error');
+			return;
+		}
+
+		const input = document.getElementById('procedureBarcodeRejectReason');
+		const reason = input ? input.value.trim() : '';
+
+		if (!reason) {
+			if (input) {
+				input.classList.add('is-invalid');
+				input.focus();
+			}
+
+			showToast(t('reg_reject_reason_required'), 'error');
+			return;
+		}
+
+		if (input) {
+			input.classList.remove('is-invalid');
+		}
+
+		if (productDetailSaveBtn) {
+			productDetailSaveBtn.disabled = true;
+		}
+
+		const formData = new FormData();
+		formData.append('reason', reason);
+
+		fetchApi(baseUrl + '/reject_item/' + itemId, {
+			method: 'POST',
+			body: formData,
+		}).then(function (result) {
+			const reasonText = result.data && result.data.message ? result.data.message : reason;
+
+			markRowRejected(regId, rowIndex, reasonText);
+			setRegistrationStatus(regId, result.data && result.data.registration_status);
+			showToast(result.message, 'success');
+		}).catch(function (error) {
+			showToast(error.message || t('reg_reject_failed'), 'error');
+		}).finally(function () {
+			updateReviewButtonState();
+		});
+	}
+
+	function saveDetail() {
+		if (selectedBarcodeDecision() === 'reject') {
+			saveRejectedDetail();
+			return;
+		}
+
+		acceptProduct();
 	}
 
 	function openRejectModal() {
@@ -1160,6 +1236,12 @@
 
 		resetRejectModal();
 		loadRejectMessages();
+
+		const draftReason = document.getElementById('procedureBarcodeRejectReason');
+
+		if (rejectReasonInput && draftReason && draftReason.value.trim()) {
+			rejectReasonInput.value = draftReason.value;
+		}
 		modal.show();
 
 		if (rejectReasonInput) {
@@ -1487,7 +1569,6 @@
 					{ name: 'id', type: 'number' },
 					{ name: '__rownum', type: 'number' },
 					{ name: 'name', type: 'string' },
-					{ name: 'similarity_rate', type: 'number' },
 					{ name: 'organization_name', type: 'string' },
 					{ name: 'brand', type: 'string' },
 					{ name: 'standard_number', type: 'string' },
@@ -1513,18 +1594,7 @@
 						cellsrenderer: similarIndexRenderer,
 					},
 					{
-						text: t('col_similarity'),
-						datafield: 'similarity_rate',
-						width: 60,
-						pinned: true,
-						sortable: false,
-						filterable: false,
-						cellsalign: 'right',
-						align: 'right',
-						cellsrenderer: similarRateRenderer,
-					},
-					{
-						text: t('reg_reuse'),
+						text: t('reg_action'),
 						datafield: 'id',
 						width: 80,
 						pinned: true,
@@ -1547,38 +1617,11 @@
 					{ text: t('col_processor_name'), datafield: 'processor_name', width: 160 },
 				],
 				getParams: function () {
-					const params = {
+					return {
 						organization: selectedFactoryName(),
-						mode: similarMode,
+						mode: 'search',
+						name: similarQuery,
 					};
-
-					if (similarMode === 'search') {
-						if (similarQuery) {
-							params.q = similarQuery;
-						}
-
-						return params;
-					}
-
-					const fields = selectedSimilarSearchFields();
-
-					if (fields.name) {
-						params.name = fields.name;
-					}
-
-					if (fields.standard_number) {
-						params.standard_number = fields.standard_number;
-					}
-
-					if (fields.brand) {
-						params.brand = fields.brand;
-					}
-
-					if (fields.package_type) {
-						params.package_type = fields.package_type;
-					}
-
-					return params;
 				},
 				onError: function () {
 					showToast(t('org_products_load_failed'), 'error');
@@ -1612,7 +1655,7 @@
 	function similarReuseRenderer(row, column, value, defaultHtml, columnSettings, rowdata) {
 		const barcode = rowdata && rowdata.barcode_1d ? String(rowdata.barcode_1d).trim() : '';
 		const barcodeType = rowdata && rowdata.barcode_1d_type ? String(rowdata.barcode_1d_type).trim() : '';
-		const title = barcode ? t('reg_reuse') : t('reg_reuse_no_barcode');
+		const title = barcode ? t('reg_apply') : t('reg_reuse_no_barcode');
 
 		return '<div class="jqx-action-cell">' +
 			'<button type="button" class="btn btn-sm btn-outline-primary procedure-similar-reuse"' +
@@ -1621,7 +1664,7 @@
 			' data-barcode-type="' + escapeAttr(barcodeType) + '"' +
 			' title="' + escapeAttr(title) + '"' +
 			(barcode ? '' : ' disabled') + '>' +
-			escapeHtml(t('reg_reuse')) +
+			escapeHtml(t('reg_apply')) +
 			'</button></div>';
 	}
 
@@ -1656,11 +1699,26 @@
 		}
 	}
 
+	function itf14FromEan13(ean13) {
+		const digits = String(ean13 || '').replace(/\D/g, '');
+
+		if (digits.length !== 13) {
+			return '';
+		}
+
+		const oldCheck = parseInt(digits.charAt(12), 10);
+		const newCheck = (oldCheck - 3 + 10) % 10;
+
+		return '1' + digits.slice(0, 12) + String(newCheck);
+	}
+
 	function reuseCatalogBarcode(button) {
 		const barcode = (button.getAttribute('data-barcode') || '').trim();
 		const barcodeType = (button.getAttribute('data-barcode-type') || '').trim();
 		const valueInput = barcodeFieldInput('barcode_1d');
+		const typeInput = barcodeFieldInput('barcode_1d_type');
 		const tab = getActiveTab();
+		const selectedType = normalizeBarcodeType(typeInput ? typeInput.value : '');
 
 		if (!barcode) {
 			showToast(t('reg_reuse_no_barcode'), 'error');
@@ -1677,8 +1735,21 @@
 			return;
 		}
 
+		if (selectedType === 'itf14') {
+			const itf14 = itf14FromEan13(barcode);
+
+			if (!itf14) {
+				showToast(t('reg_apply_ean13_required'), 'error');
+				return;
+			}
+
+			setBarcodeControl(valueInput, itf14);
+			showToast(t('reg_reuse_assigned'), 'success');
+			return;
+		}
+
 		if (barcodeType) {
-			setBarcodeControl(barcodeFieldInput('barcode_1d_type'), barcodeType);
+			setBarcodeControl(typeInput, barcodeType);
 		}
 
 		setBarcodeControl(valueInput, barcode);
@@ -1686,10 +1757,6 @@
 	}
 
 	function similarEmptyMessage() {
-		if (similarMode === 'similar') {
-			return t('reg_no_similar');
-		}
-
 		return similarQuery ? t('reg_no_similar') : t('org_products_empty');
 	}
 
@@ -1793,13 +1860,6 @@
 		loadAvailableEan();
 	}
 
-	function findSimilarProducts() {
-		similarMode = 'similar';
-		similarQuery = '';
-		updateSimilarOrgLabel();
-		reloadSimilarGrid();
-	}
-
 	function runSimilarNameSearch() {
 		similarMode = 'search';
 		similarQuery = similarSearchInput ? similarSearchInput.value.trim() : '';
@@ -1814,7 +1874,7 @@
 		}
 
 		toggleSimilarClear();
-		findSimilarProducts();
+		runSimilarNameSearch();
 	}
 
 	// ------------------------------------------------------------- modal header
@@ -2313,13 +2373,55 @@
 		return selectedCell(columnNames || []);
 	}
 
+	function ean13FromStoredBarcode(value) {
+		const digits = String(value || '').replace(/\D/g, '');
+
+		if (digits.length === 13) {
+			return digits;
+		}
+
+		if (digits.length === 14 && digits.charAt(0) === '1') {
+			const body = digits.slice(1, 13);
+			const oldCheck = (parseInt(digits.charAt(13), 10) + 3) % 10;
+
+			return body + String(oldCheck);
+		}
+
+		return digits;
+	}
+
 	function buildAutoGeneratedBarcode2d() {
-		return [
-			productFieldValue('product_name', ['product name']),
-			productFieldValue('standard', ['standard']),
-			productFieldValue('effective_period', ['perios before expired', 'period before expired', 'expiry date', 'expirydate']),
-			productFieldValue('effect', ['effect']),
-		].join(';');
+		const name = productFieldValue('product_name', ['product name']);
+		const expert = name.toLowerCase().indexOf('(expert)') !== -1;
+		const barcodeType = normalizeBarcodeType(productFieldValue('barcode_1d_type', ['type of 1d barcode']));
+		const barcode = productFieldValue('barcode_1d', ['1d barcode', 'barcode']);
+
+		if (barcodeType === 'itf14' && !expert) {
+			const packageSize = productFieldValue('package_type', ['package size', 'package type', 'size of brand']);
+
+			return {
+				type: 'PDF417',
+				content: '(01)' + ean13FromStoredBarcode(barcode) + '(10)' + packageSize + '/X',
+			};
+		}
+
+		if (expert) {
+			return {
+				type: barcodeType === 'itf14' ? 'QR' : '',
+				content: 'Tel:' + selectedCell(['intertele phone', 'phone', 'tel']) +
+					';Fax:' + selectedCell(['fax']) +
+					';E-mail:' + selectedCell(['email', 'e-mail']),
+			};
+		}
+
+		return {
+			type: '',
+			content: [
+				name,
+				productFieldValue('package_type', ['package type']),
+				productFieldValue('effective_period', ['perios before expired', 'period before expired', 'expiry date', 'expirydate']),
+			].join(';'),
+		};
 	}
 
 	function autoGenerateBarcode2d(button) {
@@ -2329,8 +2431,14 @@
 			return;
 		}
 
-		const generated = buildAutoGeneratedBarcode2d().slice(0, 255);
-		valueInput.value = generated;
+		const generated = buildAutoGeneratedBarcode2d();
+		const content = String(generated.content || '').slice(0, 255);
+
+		if (generated.type) {
+			setBarcodeControl(barcodeFieldInput('barcode_2d_type'), generated.type);
+		}
+
+		valueInput.value = content;
 		valueInput.classList.remove('is-invalid');
 		saveBarcodeField(valueInput);
 	}
@@ -2611,13 +2719,39 @@
 			'</div>';
 
 		if (productDetailBarcodes) {
-			productDetailBarcodes.innerHTML = barcodes.length
-				? '<div class="procedure-detail-info-grid">' +
-					barcodes.map(function (field) {
-						return renderDetailField(field, editable, payload.id, '');
-					}).join('') +
-				'</div>'
-				: '';
+			const rejected = normalizeItemStatus(payload.item_status || 'pending') === 'rejected';
+			const reason = rejectionReasonText(payload);
+			const regId = activeDetail ? activeDetail.regId : '';
+			const fieldsHtml = barcodes.map(function (field) {
+				return renderDetailField(field, editable, payload.id, '');
+			}).join('');
+
+			productDetailBarcodes.innerHTML =
+				'<div class="procedure-barcode-decision">' +
+					'<div class="btn-group procedure-barcode-decision-toggle" role="group" aria-label="' + escapeAttr(t('common_accept') + ' / ' + t('common_reject')) + '">' +
+						'<button type="button" class="btn btn-sm ' + (rejected ? 'btn-outline-success' : 'btn-success') + '" data-decision="accept" aria-pressed="' + (rejected ? 'false' : 'true') + '">' +
+							escapeHtml(t('common_accept')) +
+						'</button>' +
+						'<button type="button" class="btn btn-sm ' + (rejected ? 'btn-danger' : 'btn-outline-danger') + '" data-decision="reject" aria-pressed="' + (rejected ? 'true' : 'false') + '">' +
+							escapeHtml(t('common_reject')) +
+						'</button>' +
+					'</div>' +
+				'</div>' +
+				'<div class="procedure-detail-info-grid procedure-barcode-fields' + (rejected ? ' d-none' : '') + '">' +
+					fieldsHtml +
+				'</div>' +
+				'<div class="procedure-barcode-reject' + (rejected ? '' : ' d-none') + '">' +
+					'<label class="form-label procedure-detail-reject-reason-label" for="procedureBarcodeRejectReason">' +
+						escapeHtml(t('common_reason')) +
+					'</label>' +
+					'<textarea id="procedureBarcodeRejectReason" class="form-control procedure-detail-info-input" rows="4"' +
+						' placeholder="' + escapeAttr(t('reg_reject_placeholder')) + '"' +
+						' data-item-id="' + escapeAttr(payload.id) + '"' +
+						' data-reg-id="' + escapeAttr(regId) + '"' +
+						(editable ? '' : ' readonly') + '>' +
+						escapeHtml(reason) +
+					'</textarea>' +
+				'</div>';
 		}
 	}
 
@@ -2808,6 +2942,138 @@
 		}
 
 		typeNextCharacter();
+	}
+
+	function showMessagesTab() {
+		const messagesTabBtn = document.getElementById('procedureDetailTabMessagesBtn');
+
+		if (messagesTabBtn && typeof mdb !== 'undefined') {
+			mdb.Tab.getOrCreateInstance(messagesTabBtn).show();
+		}
+	}
+
+	let detailMessageRequest = 0;
+
+	function loadDetailMessages() {
+		detailMessageRequest += 1;
+		const requestId = detailMessageRequest;
+
+		if (detailMessageList) {
+			detailMessageList.innerHTML = '';
+		}
+
+		if (detailMessageEmpty) {
+			detailMessageEmpty.classList.add('d-none');
+		}
+
+		if (!config.messagesUrl) {
+			if (detailMessageEmpty) {
+				detailMessageEmpty.classList.remove('d-none');
+			}
+
+			return;
+		}
+
+		const formData = new FormData();
+		const fields = rejectProductFields();
+
+		Object.keys(fields).forEach(function (key) {
+			formData.append('fields[' + key + ']', fields[key] || '');
+		});
+
+		fetchApi(config.messagesUrl, {
+			method: 'POST',
+			body: formData,
+		}).then(function (result) {
+			if (requestId !== detailMessageRequest || !detailMessageList) {
+				return;
+			}
+
+			const messages = (result && result.data) || [];
+
+			if (!messages.length) {
+				if (detailMessageEmpty) {
+					detailMessageEmpty.classList.remove('d-none');
+				}
+
+				return;
+			}
+
+			detailMessageList.innerHTML = messages.map(function (message) {
+				return '<button type="button" class="btn btn-outline-secondary btn-sm procedure-reject-message" data-content="' +
+					escapeAttr(message.content || '') + '">' +
+					escapeHtml(message.content || '') +
+				'</button>';
+			}).join('');
+		}).catch(function () {
+			if (requestId === detailMessageRequest && detailMessageEmpty) {
+				detailMessageEmpty.classList.remove('d-none');
+			}
+		});
+	}
+
+	function applyRejectMessageContent(content) {
+		const input = document.getElementById('procedureBarcodeRejectReason');
+
+		if (input && !input.readOnly) {
+			input.value = content;
+			input.focus();
+		}
+
+		const saved = productDetailInfo
+			? productDetailInfo.querySelector('.procedure-detail-reject-reason-input')
+			: null;
+
+		if (saved && !saved.readOnly) {
+			saved.value = content;
+			saved.classList.remove('is-invalid');
+			scheduleRejectReasonSave(saved);
+		}
+	}
+
+	function setBarcodeDecision(mode, openMessages) {
+		if (!productDetailBarcodes) {
+			return;
+		}
+
+		const rejecting = mode === 'reject';
+		const acceptBtn = productDetailBarcodes.querySelector('[data-decision="accept"]');
+		const rejectBtn = productDetailBarcodes.querySelector('[data-decision="reject"]');
+		const fields = productDetailBarcodes.querySelector('.procedure-barcode-fields');
+		const reason = productDetailBarcodes.querySelector('.procedure-barcode-reject');
+
+		if (acceptBtn) {
+			acceptBtn.classList.toggle('btn-success', !rejecting);
+			acceptBtn.classList.toggle('btn-outline-success', rejecting);
+			acceptBtn.setAttribute('aria-pressed', rejecting ? 'false' : 'true');
+		}
+
+		if (rejectBtn) {
+			rejectBtn.classList.toggle('btn-danger', rejecting);
+			rejectBtn.classList.toggle('btn-outline-danger', !rejecting);
+			rejectBtn.setAttribute('aria-pressed', rejecting ? 'true' : 'false');
+		}
+
+		if (fields) {
+			fields.classList.toggle('d-none', rejecting);
+		}
+
+		if (reason) {
+			reason.classList.toggle('d-none', !rejecting);
+		}
+
+		if (!rejecting || !openMessages) {
+			return;
+		}
+
+		showMessagesTab();
+		loadDetailMessages();
+
+		const input = document.getElementById('procedureBarcodeRejectReason');
+
+		if (input) {
+			input.focus();
+		}
 	}
 
 	function showBarcodesTab() {
@@ -4653,22 +4919,13 @@
 		});
 	}
 
-	if (similarFindBtn) {
-		similarFindBtn.addEventListener('click', function () {
-			findSimilarProducts();
-		});
-	}
-
 	if (similarClearBtn) {
 		similarClearBtn.addEventListener('click', function () {
-			similarQuery = '';
-
 			if (similarSearchInput) {
 				similarSearchInput.value = '';
 			}
 
-			toggleSimilarClear();
-			findSimilarProducts();
+			runSimilarNameSearch();
 		});
 	}
 
@@ -4703,12 +4960,23 @@
 		});
 	}
 
-	if (productDetailRejectBtn) {
-		productDetailRejectBtn.addEventListener('click', openRejectModal);
+	if (detailMessageList) {
+		detailMessageList.addEventListener('click', function (event) {
+			const button = event.target.closest('.procedure-reject-message');
+
+			if (!button) {
+				return;
+			}
+
+			applyRejectMessageContent(button.getAttribute('data-content') || '');
+			detailMessageList.querySelectorAll('.procedure-reject-message').forEach(function (item) {
+				item.classList.toggle('active', item === button);
+			});
+		});
 	}
 
-	if (productDetailAcceptBtn) {
-		productDetailAcceptBtn.addEventListener('click', acceptProduct);
+	if (productDetailSaveBtn) {
+		productDetailSaveBtn.addEventListener('click', saveDetail);
 	}
 
 	if (productDetailResetBtn) {
@@ -4864,10 +5132,22 @@
 
 	if (productDetailBarcodes) {
 		productDetailBarcodes.addEventListener('input', function (event) {
+			if (event.target && event.target.id === 'procedureBarcodeRejectReason') {
+				event.target.classList.remove('is-invalid');
+				return;
+			}
+
 			handleBarcodeFieldInput(event);
 		});
 
 		productDetailBarcodes.addEventListener('click', function (event) {
+			const decision = event.target.closest('[data-decision]');
+
+			if (decision) {
+				setBarcodeDecision(decision.getAttribute('data-decision'), true);
+				return;
+			}
+
 			handleBarcodeFieldClick(event);
 		});
 
