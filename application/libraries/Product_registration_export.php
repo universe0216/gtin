@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Build the completed-registration download archive.
  */
+#[\AllowDynamicProperties]
 class Product_registration_export {
 
 	public function download_name($file_name)
@@ -87,10 +88,10 @@ class Product_registration_export {
 
 	protected function collect_entries($registration, $items)
 	{
-		require_once APPPATH.'libraries/Barcode_png.php';
-		require_once APPPATH.'libraries/Barcode_2d.php';
-		require_once APPPATH.'libraries/Qr_png.php';
-		require_once APPPATH.'libraries/Product_registration_doc.php';
+		require_once CI3_APPPATH.'libraries/Barcode_png.php';
+		require_once CI3_APPPATH.'libraries/Barcode_2d.php';
+		require_once CI3_APPPATH.'libraries/Qr_png.php';
+		require_once CI3_APPPATH.'libraries/Product_registration_doc.php';
 
 		$barcode = new Barcode_png();
 		$barcode_2d_renderer = new Barcode_2d();

@@ -6,6 +6,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  *
  * Keys are built from name, standard_number, brand, and package_type.
  */
+#[\AllowDynamicProperties]
 class Product_similarity {
 
 	protected $fields = array('name', 'brand', 'standard_number', 'package_type');

@@ -5,6 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Builds full / patch JSON exports for an external consumer app.
  * Each file is { companies: [], products: [] } with at most 5000 records.
  */
+#[\AllowDynamicProperties]
 class Data_patch_exporter {
 
 	const TYPE_FULL = 'full';
@@ -609,7 +610,7 @@ class Data_patch_exporter {
 
 	protected function workdir($export_id)
 	{
-		return rtrim(APPPATH, '/\\').DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR.'data_patch'.DIRECTORY_SEPARATOR.(int) $export_id;
+		return rtrim(CI3_APPPATH, '/\\').DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR.'data_patch'.DIRECTORY_SEPARATOR.(int) $export_id;
 	}
 
 	protected function state_path($export_id)

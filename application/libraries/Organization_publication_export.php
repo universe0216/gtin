@@ -1,12 +1,13 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'libraries/Product_registration_export.php';
-require_once APPPATH.'libraries/Product_registration_doc.php';
+require_once CI3_APPPATH.'libraries/Product_registration_export.php';
+require_once CI3_APPPATH.'libraries/Product_registration_doc.php';
 
 /**
  * Organization detail download: template document plus mapped JSON.
  */
+#[\AllowDynamicProperties]
 class Organization_publication_export extends Product_registration_export {
 
 	public function build_download($organization)
@@ -43,7 +44,7 @@ class Organization_publication_export extends Product_registration_export {
 			array(
 				'name' => $base.'.doc',
 				'data' => $document->render_template(
-					APPPATH.'templates/organization_registration.doc',
+					CI3_APPPATH.'templates/organization_registration.doc',
 					array(
 						'factory_name' => $name,
 						'product_name' => '',

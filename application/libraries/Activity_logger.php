@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Records page visits and mutating API/form requests into activity_log.
  */
+#[\AllowDynamicProperties]
 class Activity_logger {
 
 	const ACTION_VISIT = 'visit';

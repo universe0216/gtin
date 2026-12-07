@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Writes entity change history into data_log (whole-row JSON).
  */
+#[\AllowDynamicProperties]
 class Data_logger {
 
 	const ACTION_CREATE = 'create';

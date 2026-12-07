@@ -14,7 +14,7 @@ function app_languages()
 
 function app_language()
 {
-	$language = config_item('language');
+	$language = get_instance()->config->item('language');
 	$languages = app_languages();
 
 	return isset($languages[$language]) ? $language : 'english';

@@ -1,13 +1,14 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'core/AuthenticatedController.php';
+require_once CI3_APPPATH.'core/AuthenticatedController.php';
 
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xls;
 
+#[\AllowDynamicProperties]
 class BasicController extends AuthenticatedController {
 
 	public $model;
@@ -555,7 +556,7 @@ class BasicController extends AuthenticatedController {
 
 		foreach ($columns as $index => $column)
 		{
-			$sheet->setCellValueExplicitByColumnAndRow($index + 1, 1, $column['label'], DataType::TYPE_STRING);
+			$sheet->setCellValueExplicit([$index + 1, 1], $column['label'], DataType::TYPE_STRING);
 		}
 
 		foreach ($records as $row_index => $record)
@@ -563,9 +564,8 @@ class BasicController extends AuthenticatedController {
 			foreach ($columns as $column_index => $column)
 			{
 				$value = $this->export_value($column['key'], $record);
-				$sheet->setCellValueExplicitByColumnAndRow(
-					$column_index + 1,
-					$row_index + 2,
+				$sheet->setCellValueExplicit(
+					[$column_index + 1, $row_index + 2],
 					$value,
 					DataType::TYPE_STRING
 				);
@@ -574,7 +574,7 @@ class BasicController extends AuthenticatedController {
 
 		if ($columns)
 		{
-			$sheet->getStyleByColumnAndRow(1, 1, count($columns), 1)->getFont()->setBold(TRUE);
+			$sheet->getStyle([1, 1, count($columns), 1])->getFont()->setBold(TRUE);
 		}
 
 		$filename = $this->export_filename();

@@ -5,6 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Moves organizations and products into the archive tables and restores them.
  * Archive rows keep the original column values, plus origin_id and deleted_at.
  */
+#[\AllowDynamicProperties]
 class Catalog_archieve {
 
 	protected $ci;

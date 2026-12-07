@@ -1,8 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'models/Product_model.php';
+require_once CI3_APPPATH.'models/Product_model.php';
 
+#[\AllowDynamicProperties]
 class Product_archieve_model extends Product_model {
 
 	protected $table = 'products_archieve';

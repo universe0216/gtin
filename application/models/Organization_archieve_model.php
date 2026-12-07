@@ -1,8 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'models/Organization_model.php';
+require_once CI3_APPPATH.'models/Organization_model.php';
 
+#[\AllowDynamicProperties]
 class Organization_archieve_model extends Organization_model {
 
 	protected $table = 'organization_archieve';

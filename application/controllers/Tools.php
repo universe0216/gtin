@@ -1,15 +1,16 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'core/AuthenticatedController.php';
+require_once CI3_APPPATH.'core/AuthenticatedController.php';
 
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
-require_once APPPATH.'libraries/Spreadsheet_value_binder.php';
+require_once CI3_APPPATH.'libraries/Spreadsheet_value_binder.php';
 
+#[\AllowDynamicProperties]
 class Tools extends AuthenticatedController {
 
 	public function verify_checksum()

@@ -1,6 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+#[\AllowDynamicProperties]
 class Organization_registration_item_model extends CI_Model {
 
 	protected $table = 'organization_registration_items';

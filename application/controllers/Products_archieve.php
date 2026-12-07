@@ -1,8 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'controllers/Products.php';
+require_once CI3_APPPATH.'controllers/Products.php';
 
+#[\AllowDynamicProperties]
 class Products_archieve extends Products {
 
 	protected $entity = 'products_archieve';
@@ -14,7 +15,7 @@ class Products_archieve extends Products {
 	public function __construct()
 	{
 		parent::__construct();
-		require_once APPPATH.'models/Product_archieve_model.php';
+		require_once CI3_APPPATH.'models/Product_archieve_model.php';
 		$this->model = new Product_archieve_model();
 		$this->load->library('catalog_archieve');
 		$this->list_columns[] = array('key' => 'deleted_at', 'label' => 'Deleted At');

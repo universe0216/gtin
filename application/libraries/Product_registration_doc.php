@@ -7,12 +7,13 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Keep these placeholders: {factory_name} {product_name} {standard} {date}
  * Resize the two pictures in the template. Do not delete them.
  */
+#[\AllowDynamicProperties]
 class Product_registration_doc {
 
 	public function render($fields, $barcode_png, $barcode_2d_png)
 	{
 		return $this->render_template(
-			APPPATH.'templates/product_registration.doc',
+			CI3_APPPATH.'templates/product_registration.doc',
 			$fields,
 			array($barcode_png, $barcode_2d_png)
 		);

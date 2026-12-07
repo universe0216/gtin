@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Draw a QR code as a PNG without the GD extension.
  */
+#[\AllowDynamicProperties]
 class Qr_png {
 
 	protected $exp = array();
@@ -19,7 +20,7 @@ class Qr_png {
 			return NULL;
 		}
 
-		require_once APPPATH.'libraries/Barcode_png.php';
+		require_once CI3_APPPATH.'libraries/Barcode_png.php';
 		$barcode = new Barcode_png();
 
 		return $barcode->matrix_png($modules, 6, 4);

@@ -1,8 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'controllers/Organizations.php';
+require_once CI3_APPPATH.'controllers/Organizations.php';
 
+#[\AllowDynamicProperties]
 class Organization_archieve extends Organizations {
 
 	protected $entity = 'organization_archieve';
@@ -14,8 +15,8 @@ class Organization_archieve extends Organizations {
 	public function __construct()
 	{
 		parent::__construct();
-		require_once APPPATH.'models/Organization_archieve_model.php';
-		require_once APPPATH.'models/Product_archieve_model.php';
+		require_once CI3_APPPATH.'models/Organization_archieve_model.php';
+		require_once CI3_APPPATH.'models/Product_archieve_model.php';
 		$this->model = new Organization_archieve_model();
 		$this->product_model = new Product_archieve_model();
 		$this->load->library('catalog_archieve');

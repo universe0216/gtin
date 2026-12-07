@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Draws a 2D barcode PNG for the symbol named by barcode_2d_type.
  */
+#[\AllowDynamicProperties]
 class Barcode_2d {
 
 	public function png($type, $value)
@@ -29,7 +30,7 @@ class Barcode_2d {
 			return $bcid === 'qrcode' ? $this->qr_png($value) : NULL;
 		}
 
-		require_once APPPATH.'libraries/Barcode_png.php';
+		require_once CI3_APPPATH.'libraries/Barcode_png.php';
 		$barcode = new Barcode_png();
 
 		return $barcode->bitmap_png($raw['width'], $raw['height'], $raw['bits'], 6, 4);
@@ -59,7 +60,7 @@ class Barcode_2d {
 	protected function raw_bitmap($bcid, $value)
 	{
 		$node = $this->node_binary();
-		$script = APPPATH.'libraries/barcode_2d_raw.js';
+		$script = CI3_APPPATH.'libraries/barcode_2d_raw.js';
 		$bwip = FCPATH.'assets/vendor/bwip-js/bwip-js-min.js';
 
 		if ($node === NULL || ! is_file($script) || ! is_file($bwip))
@@ -112,7 +113,7 @@ class Barcode_2d {
 
 	protected function qr_png($value)
 	{
-		require_once APPPATH.'libraries/Qr_png.php';
+		require_once CI3_APPPATH.'libraries/Qr_png.php';
 		$qr = new Qr_png();
 
 		return $qr->png($value);

@@ -5,6 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Transfer locations, organizations, and products from goods_schema.
  * Designed for large volumes (10k+ orgs, 250k+ products) via chunked steps.
  */
+#[\AllowDynamicProperties]
 class Legacy_data_transfer {
 
 	protected $CI;

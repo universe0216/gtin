@@ -8,6 +8,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * A rule is {"field","op","value"}. op is includes or equals.
  * Rules combine as {"and":[...]} or {"or":[...]}, and those groups may nest.
  */
+#[\AllowDynamicProperties]
 class Reject_message_condition {
 
 	public function matches($condition, array $fields)

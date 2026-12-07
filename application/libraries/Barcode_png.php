@@ -5,6 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Draws 1D barcode PNG files. GS1-128 is Code 128 with a leading FNC1.
  * png() and matrix_png() return PNG bytes for registration and product downloads.
  */
+#[\AllowDynamicProperties]
 class Barcode_png {
 
 	public function png($type, $value, array $options = array())

@@ -1,8 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'core/AuthenticatedController.php';
+require_once CI3_APPPATH.'core/AuthenticatedController.php';
 
+#[\AllowDynamicProperties]
 class Admin extends AuthenticatedController {
 
 	public function __construct()

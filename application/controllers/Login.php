@@ -1,6 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+#[\AllowDynamicProperties]
 class Login extends CI_Controller {
 
 	public function __construct()
@@ -37,7 +38,7 @@ class Login extends CI_Controller {
 		if ( ! $this->form_validation->run())
 		{
 			$this->session->set_flashdata('login_error', validation_errors(' ', ' '));
-			redirect('login?redirect='.urlencode($this->input->post('redirect')));
+			redirect('login?redirect='.urlencode((string) $this->input->post('redirect')));
 		}
 
 		$username = $this->input->post('username');
@@ -47,7 +48,7 @@ class Login extends CI_Controller {
 		if ( ! $this->auth->login($username, $password))
 		{
 			$this->session->set_flashdata('login_error', app_line('auth_invalid'));
-			redirect('login?redirect='.urlencode($redirect));
+			redirect('login?redirect='.urlencode((string) $redirect));
 		}
 
 		if ($redirect && preg_match('/^[a-zA-Z0-9_\/-]+$/', $redirect))

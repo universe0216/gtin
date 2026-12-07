@@ -1,8 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'core/BasicController.php';
+require_once CI3_APPPATH.'core/BasicController.php';
 
+#[\AllowDynamicProperties]
 class Users extends BasicController {
 
 	protected $entity = 'users';
