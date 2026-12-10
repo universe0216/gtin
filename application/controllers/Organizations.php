@@ -536,10 +536,7 @@ class Organizations extends BasicController {
 				continue;
 			}
 
-			if (mb_strlen($value) > 255)
-			{
-				$value = mb_substr($value, 0, 255);
-			}
+			$value = $this->bounded_filter_value($value);
 
 			$filters[$key] = $value;
 		}

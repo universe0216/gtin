@@ -954,11 +954,11 @@ class Product_registration extends AuthenticatedController {
 
 		foreach ($rows as $row)
 		{
-			$global_id = trim((string) ($row['global_id'] ?? ''));
-			$existing = $global_id !== ''
-				? $this->product_model->find_by_global_id($global_id)
+			$process_number = trim((string) ($row['process_number'] ?? ''));
+			$existing = $process_number !== ''
+				? $this->product_model->find_by_process_number($process_number)
 				: NULL;
-			$matched_global_id = (bool) $existing;
+			$matched_process_number = (bool) $existing;
 
 			if ( ! $existing)
 			{
@@ -968,7 +968,7 @@ class Product_registration extends AuthenticatedController {
 					: NULL;
 			}
 
-			if ($matched_global_id)
+			if ($matched_process_number)
 			{
 				$registration_barcode = $row['barcode_1d'] ?? '';
 				$registration_type = $row['barcode_1d_type'] ?? '';
@@ -996,7 +996,7 @@ class Product_registration extends AuthenticatedController {
 					$row['barcode_2d_type'] = $spec['type'];
 				}
 
-				$row['global_id'] = $existing['global_id'];
+				$row['process_number'] = $existing['process_number'];
 			}
 
 			if ($existing)
@@ -1470,17 +1470,24 @@ class Product_registration extends AuthenticatedController {
 			'barcode_2d_type'   => $this->limit_text($this->registration_cell($columns, $cells, array('type of 2d barcode')), 50),
 			'reg_date'          => $this->registration_date($this->registration_cell($columns, $cells, array('receivedate', 'receive date'))),
 			'processor_name'    => $this->limit_text($registration['processor_name'] ?? '', 255),
-			'global_id'         => $this->registration_global_id($columns, $cells),
+			'process_number'   => $this->registration_process_number($columns, $cells),
 		);
 	}
 
-	protected function registration_global_id($columns, $cells)
+	protected function registration_process_number($columns, $cells)
 	{
-		$value = $this->registration_cell($columns, $cells, array('c_code', 'c code', 'global_id', 'global id'));
+		$value = isset($cells[1]) ? trim((string) $cells[1]) : '';
 
-		if ($value === '' && $this->find_column_index($columns, array('c_code', 'c code', 'global_id', 'global id')) === NULL)
+		if ($value === '' || ! ctype_digit($value))
 		{
-			$value = isset($cells[1]) ? trim((string) $cells[1]) : '';
+			$value = $this->registration_cell($columns, $cells, array(
+				'process_number',
+				'process number',
+				'c_code',
+				'c code',
+				'global_id',
+				'global id',
+			));
 		}
 
 		if ($value === '' || ! ctype_digit($value))
@@ -1910,14 +1917,14 @@ class Product_registration extends AuthenticatedController {
 		}
 
 		$this->load->model('product_model');
-		$global_id = $this->item_global_id($item);
+		$process_number = $this->item_process_number($item);
 
-		if ($global_id === NULL)
+		if ($process_number === NULL)
 		{
 			return NULL;
 		}
 
-		$existing = $this->product_model->find_by_global_id($global_id);
+		$existing = $this->product_model->find_by_process_number($process_number);
 
 		if ( ! $existing)
 		{
@@ -1929,7 +1936,7 @@ class Product_registration extends AuthenticatedController {
 		$cells = $info['cells'] ?? array();
 		$incoming_type = $this->registration_cell($columns, $cells, array('type of 2d barcode'));
 		$pairs = array(
-			array('col_global_id', $existing['global_id'] ?? '', $global_id),
+			array('col_process_number', $existing['process_number'] ?? '', $process_number),
 			array('col_name', $existing['name'] ?? '', $this->registration_product_name($columns, $cells, $item)),
 			array('col_standard_number', $existing['standard_number'] ?? '', $this->registration_cell($columns, $cells, array('standard'))),
 			array('col_brand', $existing['brand'] ?? '', $this->registration_cell($columns, $cells, array('brand', 'size of brand'))),
@@ -1976,8 +1983,8 @@ class Product_registration extends AuthenticatedController {
 	protected function apply_global_id_overwrite($registration, $item)
 	{
 		$this->load->model('product_model');
-		$global_id = $this->item_global_id($item);
-		$existing = $global_id === NULL ? NULL : $this->product_model->find_by_global_id($global_id);
+		$process_number = $this->item_process_number($item);
+		$existing = $process_number === NULL ? NULL : $this->product_model->find_by_process_number($process_number);
 
 		if ( ! $existing)
 		{
@@ -2105,11 +2112,11 @@ class Product_registration extends AuthenticatedController {
 		);
 	}
 
-	protected function item_global_id($item)
+	protected function item_process_number($item)
 	{
 		$info = $this->item_info($item);
 
-		return $this->registration_global_id($info['columns'] ?? array(), $info['cells'] ?? array());
+		return $this->registration_process_number($info['columns'] ?? array(), $info['cells'] ?? array());
 	}
 
 	protected function registration_product_name($columns, $cells, $item)

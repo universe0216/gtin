@@ -1658,6 +1658,8 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 }
 
 .procedure-detail-header-warning {
+	flex: 1 1 12rem;
+	min-width: 0;
 	color: #fbbf24;
 	font-size: 0.875rem;
 	font-weight: 500;
@@ -1767,7 +1769,17 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 }
 
 .procedure-barcode-decision {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
 	margin-bottom: 0.75rem;
+}
+
+.procedure-barcode-decision-assign {
+	margin-left: auto;
+	flex: 0 0 auto;
+	white-space: nowrap;
 }
 
 .procedure-barcode-reject .form-label {
@@ -2120,9 +2132,11 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 	position: relative;
 }
 
+.procedure-barcode-preview-image,
 .procedure-barcode-svg {
 	max-width: 100%;
 	height: auto;
+	background-color: #ffffff;
 }
 
 .procedure-barcode-svg canvas,
@@ -2224,6 +2238,19 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 	align-items: center;
 	gap: 0.5rem;
 	min-width: 0;
+}
+
+.procedure-barcode-type-control {
+	flex-wrap: wrap;
+}
+
+.procedure-barcode-type-toggle {
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+}
+
+.procedure-barcode-type-toggle > .btn {
+	flex: 0 0 auto;
 }
 
 .procedure-barcode-value-control .procedure-detail-info-input,

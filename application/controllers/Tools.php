@@ -71,17 +71,27 @@ class Tools extends AuthenticatedController {
 		$type = trim((string) $this->input->get('barcode_type', FALSE));
 		$ai = trim((string) $this->input->get('gs1_ai', FALSE));
 		$start = trim((string) $this->input->get('start_number', FALSE));
-		$built = barcode_generator_symbols($type, $ai, $start, 1);
-
-		if ( ! empty($built['error']))
-		{
-			$this->preview_error($this->generator_error_message($built['error'], $type));
-			return;
-		}
-
+		$style = $this->requested_barcode_style('get');
 		$this->load->library('barcode_png');
-		$symbol = $built['symbols'][0];
-		$png = $this->barcode_png->png($type, $symbol['barcode'], $this->requested_barcode_style('get'));
+
+		// A finished symbol (EAN-13 with its check digit, GS1-128 element string)
+		// is drawn as given. A generator body still gets its check digit below.
+		$png = $this->barcode_png->symbol_png($type, $start, $style);
+		$label = $start;
+
+		if ($png === NULL)
+		{
+			$built = barcode_generator_symbols($type, $ai, $start, 1);
+
+			if ( ! empty($built['error']))
+			{
+				$this->preview_error($this->generator_error_message($built['error'], $type));
+				return;
+			}
+
+			$label = $built['symbols'][0]['barcode'];
+			$png = $this->barcode_png->png($type, $label, $style);
+		}
 
 		if ($png === NULL)
 		{
@@ -92,7 +102,7 @@ class Tools extends AuthenticatedController {
 		$this->output
 			->set_content_type('image/png')
 			->set_header('Cache-Control: no-store')
-			->set_header('X-Barcode: '.$symbol['barcode'])
+			->set_header('X-Barcode: '.$label)
 			->set_output($png);
 	}
 

@@ -407,6 +407,18 @@ class Product_registration_processor {
 
 		$products = array();
 		$seen = array();
+		$name_index = NULL;
+
+		foreach ($headers as $header_index => $header)
+		{
+			$header_name = strtolower(trim(preg_replace('/\s+/', ' ', (string) $header)));
+
+			if ($header_name === 'product name')
+			{
+				$name_index = (int) $header_index;
+				break;
+			}
+		}
 
 		for ($index = $start_index; $index < count($rows); $index++)
 		{
@@ -418,7 +430,9 @@ class Product_registration_processor {
 			}
 
 			$number = isset($cells[0]) ? trim((string) $cells[0]) : '';
-			$name = isset($cells[1]) ? trim((string) $cells[1]) : '';
+			$name = ($name_index !== NULL && isset($cells[$name_index]))
+				? trim((string) $cells[$name_index])
+				: '';
 
 			if ($number === '')
 			{

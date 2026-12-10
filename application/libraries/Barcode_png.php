@@ -42,6 +42,26 @@ class Barcode_png {
 		return $this->png_binary($drawn);
 	}
 
+	/**
+	 * Draw this type only. Unlike png(), an EAN-13 body is not redrawn as Code 128.
+	 */
+	public function symbol_png($type, $value, array $options = array())
+	{
+		$value = trim((string) $value);
+		$key = function_exists('barcode_normalize_1d_type')
+			? barcode_normalize_1d_type($type)
+			: strtolower(preg_replace('/[\s\-]+/', '', trim((string) $type)));
+
+		if ($value === '' || $key === '')
+		{
+			return NULL;
+		}
+
+		$drawn = $this->draw($key, $value, $this->normalize_style($options));
+
+		return $drawn === NULL ? NULL : $this->png_binary($drawn);
+	}
+
 	public function matrix_png($modules, $scale = 6, $quiet = 4)
 	{
 		$modules = array_values($modules);
@@ -200,7 +220,7 @@ class Barcode_png {
 			'font'            => $font,
 			'font_size'       => 14,
 			'letter_spacing'  => 0,
-			'text_gap'        => 4,
+			'text_gap'        => 6,
 			'scale'           => 1,
 			'background'      => '#ffffff',
 			'barcode_color'   => '#000000',
@@ -475,10 +495,14 @@ class Barcode_png {
 
 		if ($frame > 0)
 		{
-			$left = $style['padding_left'] + $offset + $quiet - $frame * 2;
-			$bearer_width = $bars_width - $quiet + $frame * 3;
-			imagefilledrectangle($image, $left, $top - $frame, $left + $bearer_width - 1, $top - 1, $black);
-			imagefilledrectangle($image, $left, $top + $bar_height, $left + $bearer_width - 1, $top + $bar_height + $frame - 1, $black);
+			$box_left = $style['padding_left'] + $offset - $frame;
+			$box_right = $box_left + $bars_width + $frame * 2 - 1;
+			$box_top = $top - $frame;
+			$box_bottom = $top + $bar_height + $frame - 1;
+			imagefilledrectangle($image, $box_left, $box_top, $box_right, $box_top + $frame - 1, $black);
+			imagefilledrectangle($image, $box_left, $top + $bar_height, $box_right, $box_bottom, $black);
+			imagefilledrectangle($image, $box_left, $box_top, $box_left + $frame - 1, $box_bottom, $black);
+			imagefilledrectangle($image, $box_right - $frame + 1, $box_top, $box_right, $box_bottom, $black);
 		}
 
 		$baseline = $top + $bar_height + $text_gap + $metrics['ascent'];

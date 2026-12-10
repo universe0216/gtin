@@ -117,7 +117,7 @@ $selected_font = $style['font'] ?? '';
 					</div>
 					<div>
 						<label class="form-label" for="generatorTextGap"><?php echo html_escape(app_line('generator_text_gap')); ?></label>
-						<input class="form-control" type="number" id="generatorTextGap" name="text_gap" min="0" max="80" step="1" value="<?php echo (int) ($style['text_gap'] ?? 4); ?>">
+						<input class="form-control" type="number" id="generatorTextGap" name="text_gap" min="0" max="80" step="1" value="<?php echo (int) ($style['text_gap'] ?? 6); ?>">
 					</div>
 					<div>
 						<label class="form-label" for="generatorScale"><?php echo html_escape(app_line('generator_scale')); ?></label>

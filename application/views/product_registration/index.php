@@ -276,6 +276,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 											<p class="text-muted small mt-2 mb-0" id="procedureBarcodeFullValue"><?php echo html_escape(app_line('reg_barcode_full')); ?></p>
 										</div>
 										<div class="procedure-barcode-preview-body">
+											<img id="procedureBarcodePreview" class="procedure-barcode-preview-image d-none" alt="">
 											<div id="procedureBarcodeSvg" class="procedure-barcode-svg d-none"></div>
 											<p class="text-muted small mb-0 procedure-barcode-empty" id="procedureBarcodeEmpty"><?php echo html_escape(app_line('reg_barcode_empty')); ?></p>
 										</div>
@@ -416,10 +417,11 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 		baseUrl: <?php echo json_encode(site_url('product_registration')); ?>,
 		initialTabs: <?php echo json_encode($tabs); ?>,
 		itemStatuses: <?php echo json_encode(registration_item_statuses()); ?>,
+		barcodePreviewUrl: <?php echo json_encode(site_url('tools/barcode_preview')); ?>,
 		barcode1dTypes: <?php echo json_encode(barcode_1d_type_options()); ?>,
 		barcode2dTypes: <?php echo json_encode(barcode_2d_type_options()); ?>,
 		messagesUrl: <?php echo json_encode(site_url('messages/available')); ?>,
-		default1dType: 'EAN 13',
+		default1dType: 'EAN-13',
 		default2dType: 'QR'
 	};
 </script>

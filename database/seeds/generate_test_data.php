@@ -101,9 +101,9 @@ $insert_org = $pdo->prepare(
 );
 $insert_product = $pdo->prepare(
 	'INSERT INTO products
-	(name, standard_number, brand, package_type, normalized_key, org_id, effect, `usage`, price, effective_period, test_date, test_status, description, barcode_1d, barcode_1d_type, barcode_2d, barcode_2d_type, reg_date, processor_name, global_id, c_code, created_at, updated_at)
+	(name, standard_number, brand, package_type, normalized_key, org_id, effect, `usage`, price, effective_period, test_date, test_status, description, barcode_1d, barcode_1d_type, barcode_2d, barcode_2d_type, reg_date, processor_name, process_number, c_code, created_at, updated_at)
 	VALUES
-	(:name, :standard_number, :brand, :package_type, :normalized_key, :org_id, :effect, :usage, :price, :effective_period, :test_date, :test_status, :description, :barcode_1d, :barcode_1d_type, :barcode_2d, :barcode_2d_type, :reg_date, :processor_name, :global_id, :c_code, :created_at, :updated_at)'
+	(:name, :standard_number, :brand, :package_type, :normalized_key, :org_id, :effect, :usage, :price, :effective_period, :test_date, :test_status, :description, :barcode_1d, :barcode_1d_type, :barcode_2d, :barcode_2d_type, :reg_date, :processor_name, :process_number, :c_code, :created_at, :updated_at)'
 );
 $insert_standard = $pdo->prepare(
 	'INSERT INTO standard_category (standard_number, category_id)
@@ -191,7 +191,7 @@ try
 				':barcode_2d_type'   => $type_2d,
 				':reg_date'          => date('Y-m-d', strtotime('-'.(30 + $p).' day')),
 				':processor_name'    => 'Seed Processor',
-				':global_id'         => NULL,
+				':process_number'    => NULL,
 				':c_code'            => '496',
 				':created_at'        => $now,
 				':updated_at'        => $now,

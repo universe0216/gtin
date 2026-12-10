@@ -34,6 +34,6 @@ VALUES
 	),
 	(
 		'proudct_export_mapper',
-		'{"id":"id","name":"name","standard_number":"standard_number","brand":"brand","package_type":"package_type","normalized_key":"normalized_key","org_id":"org_id","effect":"effect","usage":"usage","price":"price","effective_period":"effective_period","test_date":"test_date","test_status":"test_status","description":"description","barcode_1d":"barcode_1d","barcode_1d_type":"barcode_1d_type","barcode_2d":"barcode_2d","barcode_2d_type":"barcode_2d_type","reg_date":"reg_date","processor_name":"processor_name","global_id":"global_id","c_code":"c_code","created_at":"created_at","updated_at":"updated_at"}'
+		'{"id":"id","name":"name","standard_number":"standard_number","brand":"brand","package_type":"package_type","normalized_key":"normalized_key","org_id":"org_id","effect":"effect","usage":"usage","price":"price","effective_period":"effective_period","test_date":"test_date","test_status":"test_status","description":"description","barcode_1d":"barcode_1d","barcode_1d_type":"barcode_1d_type","barcode_2d":"barcode_2d","barcode_2d_type":"barcode_2d_type","reg_date":"reg_date","processor_name":"processor_name","process_number":"process_number","c_code":"c_code","created_at":"created_at","updated_at":"updated_at"}'
 	)
 ON DUPLICATE KEY UPDATE `settings` = VALUES(`settings`);

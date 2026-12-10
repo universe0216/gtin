@@ -76,6 +76,7 @@
 	const assignableBarcodeEl = document.getElementById('assignable_barcode');
 	const procedureBarcodeFullValue = document.getElementById('procedureBarcodeFullValue');
 	const procedureBarcode2dMeta = document.getElementById('procedureBarcode2dMeta');
+	const procedureBarcodePreview = document.getElementById('procedureBarcodePreview');
 	const procedureBarcodeSvg = document.getElementById('procedureBarcodeSvg');
 	const procedureBarcodeEmpty = document.getElementById('procedureBarcodeEmpty');
 	const procedureQrCode = document.getElementById('procedureQrCode');
@@ -110,6 +111,7 @@
 	let similarMode = 'search';
 	let productImageViewer = null;
 	let productQrCodeInstance = null;
+	let barcode1dPreviewToken = 0;
 	let barcode2dRenderToken = 0;
 	let barcodeTypingTimer = null;
 
@@ -281,7 +283,7 @@
 		// Pin by header alias when the name ma
 		// tches, otherwise by column index.
 		const pinnedColumns = [
-			{ index: 1, aliases: ['process_number']},
+			{ index: 1, aliases: ['process_number', 'process number', 'c_code', 'c code', 'global_id', 'global id'] },
 			{ index: 4, aliases: ['product name'] },
 			{ index: 5, aliases: ['standard'] }
 		];
@@ -316,7 +318,7 @@
 			}
 
 			columns.push({
-				text: spreadsheetColumns[index],
+				text: spreadsheetColumnLabel(spreadsheetColumns[index], index),
 				datafield: 'c' + index,
 				pinned: pinned,
 				width: pinned ? 200 : 160,
@@ -1692,6 +1694,7 @@
 			input.value = next;
 		}
 
+		syncBarcodeTypeToggle(input);
 		input.classList.remove('is-invalid');
 
 		if ((input.getAttribute('data-saved-value') || '') !== input.value) {
@@ -1929,7 +1932,6 @@
 
 		const payload = buildRowPayload(tab, row, rowIndex);
 		renderModalHeader(payload);
-		syncRejectionReasonBlock(payload);
 	}
 
 	function warningMessageFor(payload) {
@@ -1942,51 +1944,25 @@
 		return String((payload && payload.rejection_reason) || '').trim() || t('reg_similar_warning');
 	}
 
-	function setSummaryField(id, value, visible) {
-		const label = document.getElementById(id + 'Label');
-		const field = document.getElementById(id);
-
-		if (label) {
-			label.classList.toggle('d-none', visible === false);
-		}
-
-		if (!field) {
-			return;
-		}
-
-		field.textContent = value || '';
-		field.classList.toggle('d-none', visible === false);
-	}
-
-	function syncDetailSummary(payload) {
-		const warning = warningMessageFor(payload);
-		setSummaryField('procedureDetailWarningValue', warning, warning !== '');
-	}
-
 	function renderModalHeader(payload) {
 		if (productModalTitle) {
 			const name = payload.factory_name || payload.organization_name || '—';
 			const prefix = String(payload.gs1_prefix || '').trim();
 			const status = normalizeItemStatus(payload.item_status || 'pending');
+			const warning = warningMessageFor(payload);
 
 			productModalTitle.innerHTML =
 				'<span class="procedure-detail-header-product">' + escapeHtml(name) + '</span>' +
 				(prefix ? '<span class="procedure-detail-header-prefix">' + escapeHtml(prefix) + '</span>' : '') +
 				'<span class="procedure-detail-header-status procedure-detail-status-' + status + '">' +
 					escapeHtml(productStatusLabel(status)) +
-				'</span>';
+				'</span>' +
+				(warning
+					? '<span class="procedure-detail-header-warning"><i class="fas fa-exclamation-triangle me-1" aria-hidden="true"></i>' + escapeHtml(warning) + '</span>'
+					: '');
 		}
 
-		syncDetailSummary(payload);
 		updateDetailReason(payload);
-	}
-
-	function summaryField(label, value, id, visible, extraClass) {
-		const hidden = visible === false ? ' d-none' : '';
-		const extra = extraClass ? ' ' + extraClass : '';
-
-		return '<span class="procedure-detail-info-label' + hidden + '" id="' + id + 'Label">' + escapeHtml(label) + '</span>' +
-			'<span class="procedure-detail-info-value' + hidden + extra + '" id="' + id + '">' + escapeHtml(value || '') + '</span>';
 	}
 
 	function updateDetailReason(payload) {
@@ -2001,68 +1977,6 @@
 	function rejectionReasonText(payload) {
 		const itemStatus = normalizeItemStatus(payload.item_status || 'pending');
 		return itemStatus === 'rejected' ? String(payload.rejection_reason || '').trim() : '';
-	}
-
-	function renderRejectionReasonBlock(payload) {
-		const reason = rejectionReasonText(payload);
-		const itemStatus = normalizeItemStatus(payload.item_status || 'pending');
-
-		if (itemStatus !== 'rejected') {
-			return '';
-		}
-
-		const editable = payload.imported || String(payload.status || '').toLowerCase() !== 'completed';
-		const regId = activeDetail ? activeDetail.regId : '';
-
-		return '<div class="procedure-detail-info-item procedure-detail-reject-reason">' +
-			'<label class="procedure-detail-info-label procedure-detail-reject-reason-label" for="procedureDetailRejectReason">' +
-				escapeHtml(t('common_reason')) +
-			'</label>' +
-			'<textarea id="procedureDetailRejectReason" class="form-control form-control-sm procedure-detail-info-input procedure-detail-reject-reason-input" rows="3"' +
-				' data-item-id="' + escapeAttr(payload.id) + '"' +
-				' data-reg-id="' + escapeAttr(regId) + '"' +
-				' data-saved-value="' + escapeAttr(reason) + '"' +
-				(editable ? '' : ' readonly') + '>' +
-				escapeHtml(reason) +
-			'</textarea>' +
-		'</div>';
-	}
-
-	function syncRejectionReasonBlock(payload) {
-		if (!productDetailInfo) {
-			return;
-		}
-
-		const grid = productDetailInfo.querySelector('.procedure-detail-info-grid');
-		const existing = productDetailInfo.querySelector('.procedure-detail-reject-reason');
-		const reasonHtml = renderRejectionReasonBlock(payload);
-
-		if (!reasonHtml) {
-			if (existing) {
-				existing.remove();
-			}
-
-			return;
-		}
-
-		if (!grid) {
-			return;
-		}
-
-		if (existing) {
-			const input = existing.querySelector('textarea');
-			const nextReason = rejectionReasonText(payload);
-
-			if (input && document.activeElement !== input && input.value !== nextReason) {
-				input.value = nextReason;
-				input.setAttribute('data-saved-value', nextReason);
-				input.classList.remove('is-invalid');
-			}
-
-			return;
-		}
-
-		grid.insertAdjacentHTML('afterbegin', reasonHtml);
 	}
 
 	function saveRejectReason(input) {
@@ -2167,6 +2081,78 @@
 		return options;
 	}
 
+	function defaultBarcodeType(field) {
+		if (field === 'barcode_2d_type') {
+			return 'QR';
+		}
+
+		return 'EAN-13';
+	}
+
+	function selectedBarcodeType(field, value) {
+		const options = barcodeTypeOptions(field, value);
+		const current = String(value || '').trim();
+		const match = options.find(function (option) {
+			return option.toLowerCase() === current.toLowerCase();
+		});
+
+		if (match) {
+			return match;
+		}
+
+		const fallback = defaultBarcodeType(field);
+
+		return options.indexOf(fallback) === -1 ? (options[0] || fallback) : fallback;
+	}
+
+	function syncBarcodeTypeToggle(input) {
+		if (!input) {
+			return;
+		}
+
+		const field = input.getAttribute('data-barcode-field');
+
+		if (field !== 'barcode_1d_type' && field !== 'barcode_2d_type') {
+			return;
+		}
+
+		const group = input.parentElement
+			? input.parentElement.querySelector('.procedure-barcode-type-toggle')
+			: null;
+
+		if (!group) {
+			return;
+		}
+
+		const current = String(input.value || '');
+		let matched = false;
+
+		group.querySelectorAll('[data-barcode-type]').forEach(function (button) {
+			const selected = button.getAttribute('data-barcode-type') === current;
+
+			matched = matched || selected;
+			button.classList.toggle('btn-primary', selected);
+			button.classList.toggle('btn-outline-secondary', !selected);
+			button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+		});
+
+		if (!matched && current) {
+			const button = document.createElement('button');
+
+			button.type = 'button';
+			button.className = 'btn btn-sm btn-primary';
+			button.setAttribute('data-barcode-type', current);
+			button.setAttribute('aria-pressed', 'true');
+			button.textContent = current;
+			button.disabled = input.disabled;
+			group.appendChild(button);
+		}
+
+		if (field === 'barcode_1d_type') {
+			syncGs1AiSelector(input);
+		}
+	}
+
 	function renderBarcodeFieldControl(field, value, editable, itemId, regId) {
 		const inputId = 'procedureBarcodeField_' + field;
 		const saved = escapeAttr(value);
@@ -2194,20 +2180,45 @@
 			'</div>';
 		}
 
-		const options = barcodeTypeOptions(field, value).map(function (option) {
-			const selected = option === String(value || '') ? ' selected' : '';
-			return '<option value="' + escapeAttr(option) + '"' + selected + '>' + escapeHtml(option) + '</option>';
+		if (field === 'barcode_1d_type' || field === 'barcode_2d_type') {
+			return renderBarcodeTypeControl(field, value, editable, itemId, regId);
+		}
+
+		return '';
+	}
+
+	function renderBarcodeTypeControl(field, value, editable, itemId, regId) {
+		const selected = selectedBarcodeType(field, value);
+		const inputId = 'procedureBarcodeField_' + field;
+		const disabled = editable ? '' : ' disabled';
+		const buttons = barcodeTypeOptions(field, value).map(function (option) {
+			const pressed = option === selected;
+
+			return '<button type="button" class="btn btn-sm ' + (pressed ? 'btn-primary' : 'btn-outline-secondary') + '"' +
+				' data-barcode-type="' + escapeAttr(option) + '"' +
+				' aria-pressed="' + (pressed ? 'true' : 'false') + '"' +
+				disabled + '>' +
+				escapeHtml(option) +
+			'</button>';
 		}).join('');
-		const select = '<select class="form-select form-select-sm procedure-detail-info-input"' + dataAttrs + '>' +
-			'<option value=""></option>' +
-			options +
-		'</select>';
+		const hidden = '<input type="hidden"' +
+			' id="' + inputId + '"' +
+			' data-barcode-field="' + field + '"' +
+			' data-item-id="' + escapeAttr(itemId) + '"' +
+			' data-reg-id="' + escapeAttr(regId) + '"' +
+			' data-saved-value="' + escapeAttr(value) + '"' +
+			' value="' + escapeAttr(selected) + '"' +
+			disabled + '>';
+		const group = '<div class="btn-group procedure-barcode-type-toggle" role="group" aria-label="' + escapeAttr(field) + '">' +
+			buttons +
+		'</div>';
 
 		if (field === 'barcode_1d_type' && editable) {
-			const showAi = normalizeBarcodeType(value) === 'gs1128';
+			const showAi = normalizeBarcodeType(selected) === 'gs1128';
 
-			return '<div class="procedure-barcode-value-control">' +
-				select +
+			return '<div class="procedure-barcode-value-control procedure-barcode-type-control">' +
+				hidden +
+				group +
 				'<select class="form-select form-select-sm procedure-detail-info-input procedure-gs1-ai-select' + (showAi ? '' : ' d-none') + '"' +
 					' aria-label="' + escapeAttr(t('reg_gs1_ai')) + '">' +
 					'<option value="">' + escapeHtml(t('reg_gs1_ai')) + '</option>' +
@@ -2221,15 +2232,19 @@
 		}
 
 		if (field === 'barcode_2d_type' && editable) {
-			return '<div class="procedure-barcode-value-control">' +
-				select +
+			return '<div class="procedure-barcode-value-control procedure-barcode-type-control">' +
+				hidden +
+				group +
 				'<button type="button" class="btn btn-sm btn-outline-primary procedure-barcode-auto-generate">' +
 					escapeHtml(t('reg_auto_generate')) +
 				'</button>' +
 			'</div>';
 		}
 
-		return select;
+		return '<div class="procedure-barcode-value-control procedure-barcode-type-control">' +
+			hidden +
+			group +
+		'</div>';
 	}
 
 	function renderProductFieldControl(field, value, editable, itemId, regId) {
@@ -2496,7 +2511,7 @@
 		}
 	}
 
-	function autoAssignBarcode(button) {
+	function requestAutoAssignedBarcode() {
 		const typeInput = barcodeFieldInput('barcode_1d_type');
 		const valueInput = barcodeFieldInput('barcode_1d');
 		const barcodeType = typeInput ? typeInput.value.trim() : '';
@@ -2504,23 +2519,15 @@
 		const gs1Ai = aiSelect ? aiSelect.value : '';
 
 		if (!valueInput || !activeDetail) {
-			return;
+			return Promise.resolve('');
 		}
 
 		if (!barcodeType) {
-			showAlert({
-				message: t('reg_barcode_1d_type_required'),
-				variant: 'danger',
-			});
-			return;
+			return Promise.reject(new Error(t('reg_barcode_1d_type_required')));
 		}
 
 		if (normalizeBarcodeType(barcodeType) === 'gs1128' && gs1Ai !== '8017' && gs1Ai !== '8018') {
-			showAlert({
-				message: t('reg_gs1_ai_required'),
-				variant: 'danger',
-			});
-			return;
+			return Promise.reject(new Error(t('reg_gs1_ai_required')));
 		}
 
 		const itemId = valueInput.getAttribute('data-item-id');
@@ -2532,24 +2539,62 @@
 		reservedBarcodes(itemId).forEach(function (barcode) {
 			formData.append('reserved[]', barcode);
 		});
-
-		button.disabled = true;
 		clearTimeout(barcodeSaveTimers.get(saveKey));
 		barcodeSaveTimers.delete(saveKey);
 
-		fetchApi(baseUrl + '/auto_assign_barcode/' + itemId, {
+		return fetchApi(baseUrl + '/auto_assign_barcode/' + itemId, {
 			method: 'POST',
 			body: formData,
 		}).then(function (result) {
 			const barcode = result.data && result.data.barcode ? result.data.barcode : '';
 
 			if (!barcode || valueInput.getAttribute('data-item-id') !== itemId) {
-				return;
+				return '';
 			}
 
 			valueInput.value = barcode;
 			valueInput.classList.remove('is-invalid');
 			saveBarcodeField(valueInput);
+
+			return barcode;
+		});
+	}
+
+	function autoAssignBarcode(button) {
+		button.disabled = true;
+		requestAutoAssignedBarcode().catch(function (error) {
+			showAlert({
+				message: error.message || t('reg_barcode_save_failed'),
+				variant: 'danger',
+			});
+		}).finally(function () {
+			button.disabled = false;
+		});
+	}
+
+	function applySelectedBarcode2d() {
+		const valueInput = barcodeFieldInput('barcode_2d');
+
+		if (!valueInput || !activeDetail || valueInput.disabled) {
+			return;
+		}
+
+		const generated = buildAutoGeneratedBarcode2d();
+		const content = String(generated.content || '').slice(0, 255);
+
+		valueInput.value = content;
+		valueInput.classList.remove('is-invalid');
+		saveBarcodeField(valueInput);
+	}
+
+	function autoAssignSelectedBarcodes(button) {
+		button.disabled = true;
+		requestAutoAssignedBarcode().then(function (barcode) {
+			if (!barcode) {
+				return;
+			}
+
+			applySelectedBarcode2d();
 		}).catch(function (error) {
 			showAlert({
 				message: error.message || t('reg_barcode_save_failed'),
@@ -2562,7 +2607,7 @@
 
 	function scheduleBarcodeFieldSave(input) {
 		const key = (input.getAttribute('data-item-id') || '') + ':' + (input.getAttribute('data-barcode-field') || '');
-		const delay = input.tagName === 'SELECT' ? 0 : 400;
+		const delay = input.tagName === 'SELECT' || input.type === 'hidden' ? 0 : 400;
 
 		clearTimeout(barcodeSaveTimers.get(key));
 		barcodeSaveTimers.set(key, setTimeout(function () {
@@ -2625,9 +2670,23 @@
 		return normalizeColumnName(column) === 'number';
 	}
 
-	function detailFieldFromColumn(column, value) {
+	function spreadsheetColumnLabel(column, index) {
+		const name = normalizeColumnName(column);
+
+		if (
+			index === 1 ||
+			name === 'process_number' ||
+			name === 'process number'
+		) {
+			return t('col_process_number');
+		}
+
+		return column;
+	}
+
+	function detailFieldFromColumn(column, value, index) {
 		return {
-			label: column,
+			label: spreadsheetColumnLabel(column, index),
 			value: value == null ? '' : value,
 			field: barcodeFieldForColumn(column),
 			productField: productFieldForColumn(column),
@@ -2674,7 +2733,7 @@
 				}
 
 				used[index] = true;
-				target.push(detailFieldFromColumn(columns[index], cells[index]));
+				target.push(detailFieldFromColumn(columns[index], cells[index], index));
 			});
 		}
 
@@ -2686,7 +2745,7 @@
 				return;
 			}
 
-			extra.push(detailFieldFromColumn(column, cells[index]));
+			extra.push(detailFieldFromColumn(column, cells[index], index));
 		});
 
 		extra.push(
@@ -2707,12 +2766,9 @@
 				escapeHtml(t('reg_show_more')) +
 			'</button>'
 			: '';
-		const warning = warningMessageFor(payload);
 
 		productDetailInfo.innerHTML =
 			'<div class="procedure-detail-info-grid">' +
-				summaryField(t('reg_warning'), warning, 'procedureDetailWarningValue', warning !== '') +
-				renderRejectionReasonBlock(payload) +
 				primaryHtml +
 				moreButton +
 				extraHtml +
@@ -2736,6 +2792,11 @@
 							escapeHtml(t('common_reject')) +
 						'</button>' +
 					'</div>' +
+					(editable
+						? '<button type="button" class="btn btn-sm btn-outline-primary procedure-barcode-decision-assign' + (rejected ? ' d-none' : '') + '">' +
+							escapeHtml(t('reg_auto_assign')) +
+						'</button>'
+						: '') +
 				'</div>' +
 				'<div class="procedure-detail-info-grid procedure-barcode-fields' + (rejected ? ' d-none' : '') + '">' +
 					fieldsHtml +
@@ -2819,6 +2880,14 @@
 	// --------------------------------------------------------------- barcodes
 
 	function resetBarcode1dPreview() {
+		barcode1dPreviewToken++;
+
+		if (procedureBarcodePreview) {
+			procedureBarcodePreview.removeAttribute('src');
+			procedureBarcodePreview.alt = '';
+			procedureBarcodePreview.classList.add('d-none');
+		}
+
 		if (procedureBarcodeSvg) {
 			procedureBarcodeSvg.innerHTML = '';
 			procedureBarcodeSvg.classList.add('d-none');
@@ -3041,6 +3110,7 @@
 		const rejectBtn = productDetailBarcodes.querySelector('[data-decision="reject"]');
 		const fields = productDetailBarcodes.querySelector('.procedure-barcode-fields');
 		const reason = productDetailBarcodes.querySelector('.procedure-barcode-reject');
+		const assignBtn = productDetailBarcodes.querySelector('.procedure-barcode-decision-assign');
 
 		if (acceptBtn) {
 			acceptBtn.classList.toggle('btn-success', !rejecting);
@@ -3056,6 +3126,10 @@
 
 		if (fields) {
 			fields.classList.toggle('d-none', rejecting);
+		}
+
+		if (assignBtn) {
+			assignBtn.classList.toggle('d-none', rejecting);
 		}
 
 		if (reason) {
@@ -3233,10 +3307,77 @@
 		return !!fullLength && String(value || '').length < fullLength;
 	}
 
+	function serverBarcodePreviewUrl(type, value) {
+		const typeKey = normalizeBarcodeType(type);
+		const serverTypes = { ean13: true, itf14: true, gs1128: true, code128: true, code39: true };
+
+		if (!config.barcodePreviewUrl || !serverTypes[typeKey] || !barcodePreviewSpec(type, value)) {
+			return '';
+		}
+
+		const params = new URLSearchParams();
+		params.set('barcode_type', type);
+		params.set('start_number', String(value || '').trim());
+		params.set('bar_height', '60');
+		params.set('bar_width', '2');
+		params.set('padding_top', '8');
+		params.set('padding_right', '6');
+		params.set('padding_bottom', '8');
+		params.set('padding_left', '6');
+		params.set('font', 'arial');
+		params.set('font_size', '14');
+		params.set('letter_spacing', '0');
+		params.set('text_gap', typeKey === 'itf14' ? '6' : '4');
+		params.set('scale', '1');
+		params.set('background', '#ffffff');
+		params.set('barcode_color', '#000000');
+
+		return config.barcodePreviewUrl + '?' + params.toString();
+	}
+
+	function showServerBarcodePreview(url, barcodeValue) {
+		const token = barcode1dPreviewToken;
+
+		if (!procedureBarcodePreview) {
+			return;
+		}
+
+		if (procedureBarcodeEmpty) {
+			procedureBarcodeEmpty.classList.add('d-none');
+		}
+
+		procedureBarcodePreview.onload = function () {
+			if (token !== barcode1dPreviewToken) {
+				return;
+			}
+
+			procedureBarcodePreview.classList.remove('d-none');
+
+			if (procedureBarcodeEmpty) {
+				procedureBarcodeEmpty.classList.add('d-none');
+			}
+		};
+		procedureBarcodePreview.onerror = function () {
+			if (token !== barcode1dPreviewToken) {
+				return;
+			}
+
+			procedureBarcodePreview.classList.add('d-none');
+
+			if (procedureBarcodeEmpty) {
+				procedureBarcodeEmpty.textContent = t('reg_barcode_render_failed');
+				procedureBarcodeEmpty.classList.remove('d-none');
+			}
+		};
+		procedureBarcodePreview.alt = barcodeValue;
+		procedureBarcodePreview.src = url;
+	}
+
 	function renderBarcode1dPreview(value) {
 		const barcodeValue = (value || '').trim();
 		const barcodeType = currentBarcode1dType();
 		const spec = barcodePreviewSpec(barcodeType, barcodeValue);
+		const previewUrl = serverBarcodePreviewUrl(barcodeType, barcodeValue);
 
 		resetBarcode1dPreview();
 
@@ -3254,6 +3395,11 @@
 		}
 
 		if (!barcodeValue) {
+			return;
+		}
+
+		if (previewUrl) {
+			showServerBarcodePreview(previewUrl, barcodeValue);
 			return;
 		}
 
@@ -5052,10 +5198,36 @@
 	}
 
 	function handleBarcodeFieldClick(event) {
+		const typeBtn = event.target.closest('[data-barcode-type]');
+
+		if (typeBtn && !typeBtn.disabled) {
+			const group = typeBtn.closest('.procedure-barcode-type-toggle');
+			const input = group && group.parentElement
+				? group.parentElement.querySelector('[data-barcode-field]')
+				: null;
+
+			if (!input || input.disabled) {
+				return;
+			}
+
+			input.value = typeBtn.getAttribute('data-barcode-type') || '';
+			input.classList.remove('is-invalid');
+			syncBarcodeTypeToggle(input);
+			scheduleBarcodeFieldSave(input);
+			return;
+		}
+
 		const checkBtn = event.target.closest('.procedure-barcode-check');
 
 		if (checkBtn && !checkBtn.disabled) {
 			checkBarcode(checkBtn);
+			return;
+		}
+
+		const decisionAssignBtn = event.target.closest('.procedure-barcode-decision-assign');
+
+		if (decisionAssignBtn && !decisionAssignBtn.disabled) {
+			autoAssignSelectedBarcodes(decisionAssignBtn);
 			return;
 		}
 

@@ -357,15 +357,29 @@ class BasicController extends AuthenticatedController {
 				continue;
 			}
 
-			if (mb_strlen($value) > 255)
-			{
-				$value = mb_substr($value, 0, 255);
-			}
+			$value = $this->bounded_filter_value($value);
 
 			$filters[$key] = $value;
 		}
 
 		return $filters;
+	}
+
+	/**
+	 * Cap a column filter. Look up mbstring by name so Opcache cannot
+	 * bind the call to numfmt_format_currency() on PHP 8.5.
+	 */
+	protected function bounded_filter_value($value, $max = 255)
+	{
+		$strlen = function_exists('mb_strlen') ? 'mb_strlen' : 'strlen';
+		$substr = function_exists('mb_substr') ? 'mb_substr' : 'substr';
+
+		if ($strlen($value) > $max)
+		{
+			return $substr($value, 0, $max);
+		}
+
+		return $value;
 	}
 
 	protected function resolve_list_sort()

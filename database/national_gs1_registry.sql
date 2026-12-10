@@ -245,7 +245,7 @@ CREATE TABLE `products`  (
   `barcode_2d_type` varchar(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL DEFAULT NULL,
   `reg_date` date NULL DEFAULT NULL,
   `processor_name` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL DEFAULT NULL,
-  `global_id` bigint NULL DEFAULT NULL,
+  `process_number` bigint NULL DEFAULT NULL,
   `c_code` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NULL DEFAULT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,

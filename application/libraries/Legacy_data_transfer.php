@@ -384,7 +384,7 @@ class Legacy_data_transfer {
 				'barcode_2d_type'  => $this->nullable_text($row['NumKind2'] ?? NULL, 50),
 				'reg_date'         => $this->nullable_date($row['RegDate'] ?? NULL),
 				'processor_name'   => $this->nullable_text($row['RegMan'] ?? NULL, 255),
-				'global_id'        => $this->nullable_int($row['BuGangID'] ?? NULL),
+				'process_number'  => $this->nullable_int($row['BuGangID'] ?? NULL),
 				'c_code'           => $this->nullable_text($row['c_code'] ?? NULL, 255),
 				'created_at'       => $now,
 				'updated_at'       => $now,
