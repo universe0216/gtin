@@ -1671,6 +1671,11 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 	font-weight: 500;
 }
 
+.procedure-detail-header-process {
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+
 .procedure-detail-header-product {
 	font-weight: 600;
 }
@@ -1773,11 +1778,18 @@ html[data-mdb-theme="dark"] .procedure-data-table.table-hover > tbody > tr:hover
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.75rem;
-	margin-bottom: 0.75rem;
+	margin-top: 0.75rem;
+}
+
+.procedure-barcode-decision-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-left: auto;
+	flex: 0 0 auto;
 }
 
 .procedure-barcode-decision-assign {
-	margin-left: auto;
 	flex: 0 0 auto;
 	white-space: nowrap;
 }

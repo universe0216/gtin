@@ -94,6 +94,7 @@
 	const productDetailRejectBtn = document.getElementById('procedureDetailRejectBtn');
 	const productDetailAcceptBtn = document.getElementById('procedureDetailAcceptBtn');
 	const productDetailSaveBtn = document.getElementById('procedureDetailSaveBtn');
+	const productDetailCheckAcceptBtn = document.getElementById('procedureDetailCheckAcceptBtn');
 	const productDetailResetBtn = document.getElementById('procedureDetailResetBtn');
 	const similarSearchInput = document.getElementById('procedureSimilarSearch');
 	const similarClearBtn = document.getElementById('procedureSimilarClearBtn');
@@ -590,6 +591,11 @@
 			productDetailSaveBtn.classList.toggle('d-none', !acceptable);
 		}
 
+		if (productDetailCheckAcceptBtn) {
+			productDetailCheckAcceptBtn.disabled = !acceptable || productDetailCheckAcceptBtn.getAttribute('data-running') === '1';
+			productDetailCheckAcceptBtn.classList.toggle('d-none', !acceptable);
+		}
+
 		if (productDetailResetBtn) {
 			productDetailResetBtn.disabled = !resettable;
 			productDetailResetBtn.classList.toggle('d-none', !resettable);
@@ -696,18 +702,42 @@
 		productModal.show();
 	}
 
+	function detailRowIsCompleted() {
+		const status = activeItemStatus();
+		return status === 'approved' || status === 'rejected';
+	}
+
 	function navigateDetailRow(direction) {
 		if (!activeDetail) {
 			return;
 		}
 
+		const regId = activeDetail.regId;
 		const nextIndex = activeDetail.rowIndex + direction;
 
 		if (nextIndex < 0 || nextIndex >= activeRowCount()) {
 			return;
 		}
 
-		openProductDetailModal(activeDetail.regId, nextIndex);
+		const move = function () {
+			openProductDetailModal(regId, nextIndex);
+		};
+
+		if (detailRowIsCompleted()) {
+			move();
+			return;
+		}
+
+		showConfirm({
+			title: t('reg_move_incomplete_title'),
+			message: t('reg_move_incomplete'),
+			confirmLabel: t('common_confirm'),
+			confirmClass: 'btn btn-primary',
+		}).then(move).catch(function (error) {
+			if (!window.isConfirmCancelled(error)) {
+				throw error;
+			}
+		});
 	}
 
 	function advanceToNextRowAfterReview() {
@@ -1944,14 +1974,33 @@
 		return String((payload && payload.rejection_reason) || '').trim() || t('reg_similar_warning');
 	}
 
+	function headerProcessNumber(payload) {
+		const columns = (payload && payload.columns) || [];
+		const cells = (payload && payload.cells) || [];
+		const namedIndex = findColumnIndex(columns, ['process_number', 'process number', 'c_code', 'c code', 'global_id', 'global id']);
+		const candidates = namedIndex >= 0 ? [cells[namedIndex], cells[1]] : [cells[1]];
+
+		for (let i = 0; i < candidates.length; i++) {
+			const value = String(candidates[i] == null ? '' : candidates[i]).trim();
+
+			if (/^\d+$/.test(value)) {
+				return value;
+			}
+		}
+
+		return '';
+	}
+
 	function renderModalHeader(payload) {
 		if (productModalTitle) {
+			const processNumber = headerProcessNumber(payload);
 			const name = payload.factory_name || payload.organization_name || '—';
 			const prefix = String(payload.gs1_prefix || '').trim();
 			const status = normalizeItemStatus(payload.item_status || 'pending');
 			const warning = warningMessageFor(payload);
 
 			productModalTitle.innerHTML =
+				(processNumber ? '<span class="procedure-detail-header-process">' + escapeHtml(processNumber) + '</span>' : '') +
 				'<span class="procedure-detail-header-product">' + escapeHtml(name) + '</span>' +
 				(prefix ? '<span class="procedure-detail-header-prefix">' + escapeHtml(prefix) + '</span>' : '') +
 				'<span class="procedure-detail-header-status procedure-detail-status-' + status + '">' +
@@ -2782,22 +2831,12 @@
 				return renderDetailField(field, editable, payload.id, '');
 			}).join('');
 
+			if (productDetailSaveBtn) {
+				productDetailSaveBtn.remove();
+			}
+
 			productDetailBarcodes.innerHTML =
-				'<div class="procedure-barcode-decision">' +
-					'<div class="btn-group procedure-barcode-decision-toggle" role="group" aria-label="' + escapeAttr(t('common_accept') + ' / ' + t('common_reject')) + '">' +
-						'<button type="button" class="btn btn-sm ' + (rejected ? 'btn-outline-success' : 'btn-success') + '" data-decision="accept" aria-pressed="' + (rejected ? 'false' : 'true') + '">' +
-							escapeHtml(t('common_accept')) +
-						'</button>' +
-						'<button type="button" class="btn btn-sm ' + (rejected ? 'btn-danger' : 'btn-outline-danger') + '" data-decision="reject" aria-pressed="' + (rejected ? 'true' : 'false') + '">' +
-							escapeHtml(t('common_reject')) +
-						'</button>' +
-					'</div>' +
-					(editable
-						? '<button type="button" class="btn btn-sm btn-outline-primary procedure-barcode-decision-assign' + (rejected ? ' d-none' : '') + '">' +
-							escapeHtml(t('reg_auto_assign')) +
-						'</button>'
-						: '') +
-				'</div>' +
+				
 				'<div class="procedure-detail-info-grid procedure-barcode-fields' + (rejected ? ' d-none' : '') + '">' +
 					fieldsHtml +
 				'</div>' +
@@ -2812,7 +2851,30 @@
 						(editable ? '' : ' readonly') + '>' +
 						escapeHtml(reason) +
 					'</textarea>' +
+				'</div>' +
+				'<div class="procedure-barcode-decision">' +
+					'<div class="btn-group procedure-barcode-decision-toggle" role="group" aria-label="' + escapeAttr(t('common_accept') + ' / ' + t('common_reject')) + '">' +
+						'<button type="button" class="btn btn-sm ' + (rejected ? 'btn-outline-success' : 'btn-success') + '" data-decision="accept" aria-pressed="' + (rejected ? 'false' : 'true') + '">' +
+							escapeHtml(t('common_accept')) +
+						'</button>' +
+						'<button type="button" class="btn btn-sm ' + (rejected ? 'btn-danger' : 'btn-outline-danger') + '" data-decision="reject" aria-pressed="' + (rejected ? 'true' : 'false') + '">' +
+							escapeHtml(t('common_reject')) +
+						'</button>' +
+					'</div>' +
+					'<div class="procedure-barcode-decision-actions">' +
+						(editable
+							? '<button type="button" class="btn btn-sm btn-outline-primary procedure-barcode-decision-assign' + (rejected ? ' d-none' : '') + '">' +
+								escapeHtml(t('reg_auto_assign')) +
+							'</button>'
+							: '') +
+					'</div>' +
 				'</div>';
+
+			const decisionActions = productDetailBarcodes.querySelector('.procedure-barcode-decision-actions');
+
+			if (decisionActions && productDetailSaveBtn) {
+				decisionActions.appendChild(productDetailSaveBtn);
+			}
 		}
 	}
 
@@ -5119,6 +5181,120 @@
 				item.classList.toggle('active', item === button);
 			});
 		});
+	}
+
+	function refreshOpenDetailForm(registrationId) {
+		if (!activeDetail || String(activeDetail.regId) !== String(registrationId)) {
+			return;
+		}
+
+		const tab = tabData.get(String(registrationId));
+		const row = tab && tab.rows[activeDetail.rowIndex];
+
+		if (!tab || !row) {
+			return;
+		}
+
+		renderDetailInfo(buildRowPayload(tab, row, activeDetail.rowIndex));
+		syncBarcodeTabFromFields();
+		updateReviewButtonState();
+	}
+
+	function applyCheckAcceptResult(registrationId, data, message) {
+		applyAutoProcessResult(registrationId, data);
+		refreshOpenDetailForm(registrationId);
+
+		if (message) {
+			showToast(message, (data.rejected || []).length ? 'error' : 'success');
+		}
+	}
+
+	function confirmCheckAcceptOverwrite(registrationId, itemId, prompt) {
+		const message = '<p class="mb-3">' + escapeHtml((prompt && prompt.message) || t('reg_global_id_overwrite')) + '</p>' +
+			overwriteComparisonTable(prompt && prompt.rows);
+
+		return showConfirm({
+			title: t('reg_global_id_overwrite_title'),
+			message: message,
+			allowHtml: true,
+			size: 'lg',
+			confirmLabel: t('common_confirm'),
+			confirmClass: 'btn btn-primary',
+		}).then(function () {
+			return true;
+		}).catch(function (error) {
+			if (window.isConfirmCancelled(error)) {
+				return false;
+			}
+
+			throw error;
+		}).then(function (confirmed) {
+			const body = new FormData();
+			body.append('item_id', String(itemId));
+			body.append(confirmed ? 'overwrite_item' : 'skip_overwrite_item', String(prompt.item_id));
+
+			return fetchApi(baseUrl + '/check_accept/' + registrationId, {
+				method: 'POST',
+				body: body,
+			}).then(function (result) {
+				return result;
+			});
+		});
+	}
+
+	function checkAcceptProduct() {
+		const row = getActiveRow();
+		const registrationId = activeDetail && activeDetail.regId;
+
+		if (!registrationId || !row || !row.id || !canAcceptActiveRow() || !productDetailCheckAcceptBtn) {
+			return;
+		}
+
+		const itemId = row.id;
+		productDetailCheckAcceptBtn.setAttribute('data-running', '1');
+		productDetailCheckAcceptBtn.disabled = true;
+		flushBarcodeFieldSaves();
+
+		barcodeSaveQueue.then(function () {
+			const body = new FormData();
+			body.append('item_id', String(itemId));
+
+			return fetchApi(baseUrl + '/check_accept/' + registrationId, {
+				method: 'POST',
+				body: body,
+			});
+		}).then(function (result) {
+			const data = result.data || {};
+
+			if (data.confirm_overwrite) {
+				return confirmCheckAcceptOverwrite(registrationId, itemId, data.confirm_overwrite).then(function (follow) {
+					if (!follow) {
+						return;
+					}
+
+					applyCheckAcceptResult(registrationId, follow.data || {}, follow.message);
+				});
+			}
+
+			applyCheckAcceptResult(registrationId, data, result.message);
+		}).catch(function (error) {
+			applyAutoProcessResult(registrationId, autoProcessPayload(error));
+			refreshOpenDetailForm(registrationId);
+			showAlert({
+				message: error.message || t('reg_barcode_save_failed'),
+				variant: 'danger',
+			});
+		}).finally(function () {
+			if (productDetailCheckAcceptBtn) {
+				productDetailCheckAcceptBtn.removeAttribute('data-running');
+			}
+
+			updateReviewButtonState();
+		});
+	}
+
+	if (productDetailCheckAcceptBtn) {
+		productDetailCheckAcceptBtn.addEventListener('click', checkAcceptProduct);
 	}
 
 	if (productDetailSaveBtn) {

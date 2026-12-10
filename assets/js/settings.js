@@ -184,14 +184,17 @@
 	function setPairHeaders(key) {
 		const fieldHeader = document.getElementById('settingsFieldHeader');
 		const valueHeader = document.getElementById('settingsValueHeader');
-		const isMapper = key === 'prod_pub_json_mapper' || key === 'org_pub_json_mapper';
+		const isJsonMapper = key === 'prod_pub_json_mapper' || key === 'org_pub_json_mapper';
+		const isDocMapper = key === 'prod_reg_doc_placeholder_mapper' || key === 'org_reg_doc_placeholder_mapper';
 
 		if (fieldHeader) {
-			fieldHeader.textContent = isMapper ? t('settings_json_key') : t('settings_field');
+			fieldHeader.textContent = isDocMapper
+				? t('settings_placeholder')
+				: (isJsonMapper ? t('settings_json_key') : t('settings_field'));
 		}
 
 		if (valueHeader) {
-			valueHeader.textContent = isMapper ? t('settings_db_column') : t('settings_value');
+			valueHeader.textContent = (isDocMapper || isJsonMapper) ? t('settings_db_column') : t('settings_value');
 		}
 	}
 

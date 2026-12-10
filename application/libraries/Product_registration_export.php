@@ -68,11 +68,11 @@ class Product_registration_export {
 			}
 		}
 
-		$entries = $item ? $this->collect_entries($registration, array($item)) : array();
+		$entries = $item ? $this->collect_entries($registration, array($item), $product) : array();
 
 		if ( ! $entries)
 		{
-			$entries = $this->collect_entries($registration, array($this->catalog_item($product)));
+			$entries = $this->collect_entries($registration, array($this->catalog_item($product)), $product);
 		}
 
 		$this->apply_publication_json($entries, $product, 'prod_pub_json_mapper');
@@ -86,7 +86,7 @@ class Product_registration_export {
 		);
 	}
 
-	protected function collect_entries($registration, $items)
+	protected function collect_entries($registration, $items, $product = NULL)
 	{
 		require_once CI3_APPPATH.'libraries/Barcode_png.php';
 		require_once CI3_APPPATH.'libraries/Barcode_2d.php';
@@ -183,13 +183,31 @@ class Product_registration_export {
 
 				$qr_png = $barcode_2d_png !== NULL ? $barcode_2d_png : $qr->png($barcode_2d !== '' ? $barcode_2d : $barcode_value);
 				$doc_base = $this->file_part($procedure_number).'_R_'.$this->file_part($factory_name, 'factory').'_'.$this->file_part($product_name);
+				$doc_date = $this->document_date($columns, $cells, $registration);
 				$entries[] = array(
 					'name' => $this->unique_name($doc_base, 'doc', $used),
-					'data' => $document->render(array(
-						'factory_name' => $factory_name,
-						'product_name' => $product_name,
-						'standard'     => $standard,
-						'date'         => $this->document_date($columns, $cells, $registration),
+					'data' => $document->render($this->document_fields(
+						$this->document_record($product, array(
+							'name'               => $product_name,
+							'organization_name'  => $factory_name !== '' ? $factory_name : $organization_name,
+							'standard_number'    => $standard,
+							'brand'              => $this->cell($columns, $cells, array('brand')),
+							'package_type'       => $this->cell($columns, $cells, array('package type')),
+							'effective_period'   => $this->cell($columns, $cells, array('perios before expired', 'period before expired')),
+							'barcode_1d'         => $barcode_value,
+							'barcode_1d_type'    => $barcode_type,
+							'barcode_2d'         => $barcode_2d,
+							'barcode_2d_type'    => $barcode_2d_type,
+							'reg_date'           => $doc_date,
+							'procedure_number'   => $procedure_number,
+						)),
+						'prod_reg_doc_placeholder_mapper',
+						array(
+							'factory_name' => $factory_name,
+							'product_name' => $product_name,
+							'standard'     => $standard,
+							'date'         => $doc_date,
+						)
 					), $png, $qr_png),
 				);
 
@@ -408,6 +426,82 @@ class Product_registration_export {
 		$decoded = json_decode((string) ($row['settings'] ?? ''), TRUE);
 
 		return is_array($decoded) ? $decoded : array();
+	}
+
+	protected function document_record($product, array $resolved)
+	{
+		$record = is_array($product) ? $product : array();
+
+		foreach ($resolved as $column => $value)
+		{
+			$value = trim((string) $value);
+
+			if ($value === '' && isset($record[$column]) && trim((string) $record[$column]) !== '')
+			{
+				continue;
+			}
+
+			$record[$column] = $value;
+		}
+
+		return $record;
+	}
+
+	protected function document_fields($record, $setting_key, array $fallback)
+	{
+		$mapper = $this->publication_mapper($setting_key);
+
+		if ( ! is_array($mapper) || ! $mapper)
+		{
+			return $fallback;
+		}
+
+		$fields = array();
+
+		foreach ($mapper as $placeholder => $column)
+		{
+			$placeholder = trim((string) $placeholder, " \t{}");
+			$column = trim((string) $column);
+
+			if ($placeholder === '' || ! preg_match('/^[A-Za-z0-9_]+$/', $placeholder))
+			{
+				continue;
+			}
+
+			if ($column === '')
+			{
+				$fields[$placeholder] = '';
+				continue;
+			}
+
+			if ( ! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $column))
+			{
+				continue;
+			}
+
+			$value = $record[$column] ?? '';
+
+			if (is_array($value) || is_object($value) || $value === NULL)
+			{
+				$value = '';
+			}
+
+			$value = (string) $value;
+
+			if (preg_match('/^\d{4}-\d{2}-\d{2}/', $value))
+			{
+				$value = substr($value, 0, 10);
+
+				if (strpos($value, '0000') === 0)
+				{
+					$value = date('Y-m-d');
+				}
+			}
+
+			$fields[$placeholder] = $value;
+		}
+
+		return $fields;
 	}
 
 	protected function mapped_payload($record, array $mapper)

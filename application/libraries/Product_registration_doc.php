@@ -2,10 +2,9 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Fills application/templates/product_registration.doc.
- * Open that file in Word to change fonts, sizes, and layout.
- * Keep these placeholders: {factory_name} {product_name} {standard} {date}
- * Resize the two pictures in the template. Do not delete them.
+ * Fills a registration Word template.
+ * Placeholder names come from the registration document mapper settings.
+ * Resize the two pictures in the product template. Do not delete them.
  */
 #[\AllowDynamicProperties]
 class Product_registration_doc {
@@ -26,17 +25,26 @@ class Product_registration_doc {
 			throw new RuntimeException('Document template was not found.');
 		}
 
-		$values = array(
-			'{factory_name}' => $this->xml_text($fields['factory_name'] ?? ''),
-			'{product_name}' => $this->xml_text($fields['product_name'] ?? ''),
-			'{standard}'     => $this->xml_text($fields['standard'] ?? ''),
-			'{date}'         => $this->xml_text($fields['date'] ?? ''),
-		);
+		$values = array();
+		$names = array();
 
-		return $this->fill_docx($template, $values, $images);
+		foreach ((array) $fields as $name => $value)
+		{
+			$name = trim((string) $name, " \t{}");
+
+			if ($name === '' || ! preg_match('/^[A-Za-z0-9_]+$/', $name))
+			{
+				continue;
+			}
+
+			$names[] = $name;
+			$values['{'.$name.'}'] = $this->xml_text($value);
+		}
+
+		return $this->fill_docx($template, $values, $images, $names);
 	}
 
-	protected function fill_docx($template, $values, $images)
+	protected function fill_docx($template, $values, $images, array $names = array())
 	{
 		$temp = tempnam(sys_get_temp_dir(), 'regdoc');
 
@@ -87,7 +95,7 @@ class Product_registration_doc {
 		{
 			if (preg_match('#^word/(document|header\d+|footer\d+|footnotes|endnotes)\.xml$#', $name))
 			{
-				$data = strtr($this->join_placeholders($data), $values);
+				$data = strtr($this->join_placeholders($data, $names), $values);
 			}
 
 			$zip->addFromString($name, $data);
@@ -156,14 +164,31 @@ class Product_registration_doc {
 		return $target;
 	}
 
-	protected function join_placeholders($xml)
+	protected function join_placeholders($xml, array $names = array())
 	{
-		foreach (array('factory_name', 'product_name', 'standard', 'date') as $name)
+		if ( ! $names)
 		{
-			$parts = str_split($name);
+			$names = array('factory_name', 'product_name', 'standard', 'date');
+		}
+
+		foreach ($names as $name)
+		{
+			$name = trim((string) $name, " \t{}");
+
+			if ($name === '' || ! preg_match('/^[A-Za-z0-9_]+$/', $name))
+			{
+				continue;
+			}
+
+			$parts = array();
+
+			foreach (str_split($name) as $char)
+			{
+				$parts[] = preg_quote($char, '/');
+			}
+
 			$gap = '(?:<[^>]*>|\s)*';
-			$pattern = '/\{'.$gap.implode($gap, $parts).$gap.'\}/';
-			$xml = preg_replace($pattern, '{'.$name.'}', $xml);
+			$xml = preg_replace('/\{'.$gap.implode($gap, $parts).$gap.'\}/', '{'.$name.'}', $xml);
 		}
 
 		return $xml;

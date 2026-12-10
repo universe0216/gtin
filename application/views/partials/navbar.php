@@ -8,6 +8,7 @@ $auth_user = $CI->auth->user();
 $admin_children = array(
 	'admin'               => array('label' => app_line('nav_accounts'), 'url' => site_url('admin')),
 	'settings'            => array('label' => app_line('nav_settings'), 'url' => site_url('settings')),
+	'templates'           => array('label' => app_line('nav_templates'), 'url' => site_url('templates')),
 	'messages'            => array('label' => app_line('nav_messages'), 'url' => site_url('messages')),
 	'locations'           => array('label' => app_line('nav_locations'), 'url' => site_url('locations')),
 	'categories'          => array('label' => app_line('nav_categories'), 'url' => site_url('categories')),

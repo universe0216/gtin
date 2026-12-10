@@ -45,11 +45,15 @@ class Organization_publication_export extends Product_registration_export {
 				'name' => $base.'.doc',
 				'data' => $document->render_template(
 					CI3_APPPATH.'templates/organization_registration.doc',
-					array(
-						'factory_name' => $name,
-						'product_name' => '',
-						'standard'     => '',
-						'date'         => $date,
+					$this->document_fields(
+						array_merge($organization, array('reg_date' => $date)),
+						'org_reg_doc_placeholder_mapper',
+						array(
+							'factory_name' => $name,
+							'product_name' => '',
+							'standard'     => '',
+							'date'         => $date,
+						)
 					)
 				),
 			),

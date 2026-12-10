@@ -2155,6 +2155,89 @@ class Product_registration extends AuthenticatedController {
 
 		foreach ($items as $item)
 		{
+			$result = $this->auto_process_item($registration, $item, $reserved, $catalog_cache);
+
+			if ($result !== NULL)
+			{
+				return $result;
+			}
+		}
+
+		return $this->auto_process_none();
+	}
+
+	public function check_accept($id = NULL)
+	{
+		if ($this->input->method(TRUE) !== 'POST')
+		{
+			return $this->json_response(array('success' => FALSE, 'message' => app_line('common_invalid_method')), 405);
+		}
+
+		$registration = $this->product_registration_model->get($id);
+
+		if ( ! $registration)
+		{
+			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
+		}
+
+		$item_id = (int) $this->input->post('item_id');
+		$items = $this->product_registration_item_model->get_by_product_registration($registration['id']);
+		$item = NULL;
+
+		foreach ($items as $candidate)
+		{
+			if ((int) $candidate['id'] === $item_id)
+			{
+				$item = $candidate;
+				break;
+			}
+		}
+
+		if ( ! $item)
+		{
+			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
+		}
+
+		$reserved = array();
+
+		foreach ($items as $candidate)
+		{
+			$barcode = $this->item_barcode_1d($candidate);
+
+			if ($barcode !== '')
+			{
+				$reserved[] = $barcode;
+			}
+		}
+
+		$catalog_cache = array();
+		$directed = $this->take_global_id_decision($registration, array($item));
+
+		if ($directed !== NULL)
+		{
+			return $this->json_response(array(
+				'success' => empty($directed['error']),
+				'message' => $directed['message'],
+				'data'    => $directed['data'],
+			), empty($directed['error']) ? 200 : (int) $directed['status']);
+		}
+
+		$step = $this->auto_process_item($registration, $item, $reserved, $catalog_cache);
+
+		if ($step === NULL)
+		{
+			$step = $this->auto_process_none();
+		}
+
+		return $this->json_response(array(
+			'success' => empty($step['error']),
+			'message' => $step['message'],
+			'data'    => $step['data'],
+		), empty($step['error']) ? 200 : (int) $step['status']);
+	}
+
+	protected function auto_process_item($registration, $item, $reserved, &$catalog_cache)
+	{
 			$prompt = $this->global_id_overwrite_prompt($item);
 
 			if ($prompt !== NULL)
@@ -2173,7 +2256,7 @@ class Product_registration extends AuthenticatedController {
 
 				if ($barcode === '' && $type === '')
 				{
-					continue;
+					return NULL;
 				}
 
 				if ($barcode !== '')
@@ -2182,7 +2265,7 @@ class Product_registration extends AuthenticatedController {
 
 					if ($verification !== NULL)
 					{
-						continue;
+						return NULL;
 					}
 				}
 
@@ -2233,7 +2316,7 @@ class Product_registration extends AuthenticatedController {
 
 				if ($status === 'approved' && ! $this->needs_qr_content($info))
 				{
-					continue;
+					return NULL;
 				}
 
 				return $this->accept_existing_barcode_step($registration, $item);
@@ -2241,7 +2324,7 @@ class Product_registration extends AuthenticatedController {
 
 			if ($status === 'warning')
 			{
-				continue;
+				return NULL;
 			}
 
 			$verification = $this->run_auto_process_verifications($registration, $item, $info, $barcode, $catalog_cache);
@@ -2335,8 +2418,10 @@ class Product_registration extends AuthenticatedController {
 					'warned'   => array(),
 				),
 			);
-		}
+	}
 
+	protected function auto_process_none()
+	{
 		return array(
 			'error'   => FALSE,
 			'message' => app_line('reg_auto_process_none'),

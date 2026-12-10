@@ -301,8 +301,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 						</div>
 						<div class="procedure-detail-actions">
 							<div class="d-flex flex-wrap gap-2">
+								<button type="button" class="btn btn-success" id="procedureDetailCheckAcceptBtn" data-mdb-ripple-init><?php echo html_escape(app_line('reg_check_accept')); ?></button>
 								<button type="button" class="btn btn-outline-warning" id="procedureDetailResetBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_reset')); ?></button>
-								<button type="button" class="btn btn-primary" id="procedureDetailSaveBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_save')); ?></button>
+								<button type="button" class="btn btn-sm btn-primary d-none" id="procedureDetailSaveBtn" data-mdb-ripple-init><?php echo html_escape(app_line('common_save')); ?></button>
 							</div>
 							<button type="button" class="btn btn-outline-secondary" id="procedureDetailPrevBtn" data-mdb-ripple-init disabled>
 								<i class="fas fa-chevron-left me-1"></i> <?php echo html_escape(app_line('common_previous')); ?>
@@ -310,7 +311,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 							<button type="button" class="btn btn-outline-secondary" id="procedureDetailNextBtn" data-mdb-ripple-init disabled>
 								<?php echo html_escape(app_line('common_next')); ?> <i class="fas fa-chevron-right ms-1"></i>
 							</button>
-							<button type="button" class="btn btn-outline-secondary" data-mdb-dismiss="modal" data-mdb-ripple-init><?php echo html_escape(app_line('common_close')); ?></button>
 						</div>
 					</div>
 				</div>
