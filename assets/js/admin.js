@@ -256,8 +256,8 @@
 	function confirmDeleteAccount(id) {
 		showConfirm({
 			title: t('common_confirm_delete_title'),
-			message: 'Are you sure you want to delete this user?',
-			confirmLabel: 'Delete',
+			message: t('admin_delete_confirm'),
+			confirmLabel: t('common_delete'),
 			size: 'sm',
 		})
 			.then(function () {

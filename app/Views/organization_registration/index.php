@@ -63,7 +63,16 @@
 							<span><strong><?php echo html_escape(app_line('reg_procedure')); ?>:</strong> <?php echo html_escape($tab['procedure_number']); ?></span>
 							<span><strong><?php echo html_escape(app_line('reg_organization')); ?>:</strong> <?php echo html_escape($tab['organization_name']); ?></span>
 							<span><strong><?php echo html_escape(app_line('reg_processor')); ?>:</strong> <?php echo html_escape($tab['processor_name']); ?></span>
-							<span><strong><?php echo html_escape(app_line('reg_status')); ?>:</strong> <?php echo html_escape($tab['status']); ?></span>
+							<span><strong><?php echo html_escape(app_line('reg_status')); ?>:</strong> <?php
+								$status_key = strtolower(trim((string) ($tab['status'] ?? '')));
+								if ($status_key === 'processing') {
+									echo html_escape(app_line('reg_status_processing'));
+								} elseif ($status_key === 'completed' || $status_key === 'saved' || $status_key === 'done') {
+									echo html_escape(app_line('reg_status_completed'));
+								} else {
+									echo html_escape(app_line('reg_status_uploaded'));
+								}
+							?></span>
 							<span><strong><?php echo html_escape(app_line('reg_uploaded')); ?>:</strong> <?php echo html_escape($tab['created_at']); ?></span>
 							<button
 								type="button"
@@ -85,10 +94,7 @@
 		<div id="orgRegistrationInitialUpload" class="procedure-initial-upload p-3 <?php echo empty($tabs) ? '' : 'd-none'; ?>">
 			<form class="org-registration-upload-form" enctype="multipart/form-data">
 				<div class="procedure-upload-form-body">
-					<p class="text-muted small mb-3">
-						Each zip filename must follow <code>[procedure_number]_[organization_name].zip</code>.
-						Inside each zip: one spreadsheet with organization rows.
-					</p>
+					<p class="text-muted small mb-3"><?php echo html_escape(app_line('reg_zip_rule_organization')); ?></p>
 
 					<div class="procedure-upload-zone mb-3">
 						<input type="file" name="zip_files[]" accept=".zip,application/zip" multiple class="procedure-upload-input">
@@ -124,10 +130,7 @@
 			</div>
 			<form class="org-registration-upload-form" enctype="multipart/form-data">
 				<div class="modal-body procedure-upload-form-body">
-					<p class="text-muted small mb-3">
-						Each zip filename must follow <code>[procedure_number]_[organization_name].zip</code>.
-						Inside each zip: one spreadsheet with organization rows.
-					</p>
+					<p class="text-muted small mb-3"><?php echo html_escape(app_line('reg_zip_rule_organization')); ?></p>
 
 					<div class="procedure-upload-zone mb-3">
 						<input type="file" name="zip_files[]" accept=".zip,application/zip" multiple class="procedure-upload-input">

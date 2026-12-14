@@ -50,15 +50,15 @@ foreach ($editors as $editor)
 
 									if ($status_key === 'processing')
 									{
-										$status_label = 'processing';
+										$status_label = app_line('reg_status_processing');
 									}
 									elseif ($status_key === 'completed' || $status_key === 'saved' || $status_key === 'done')
 									{
-										$status_label = 'completed';
+										$status_label = app_line('reg_status_completed');
 									}
 									else
 									{
-										$status_label = 'uploaded';
+										$status_label = app_line('reg_status_uploaded');
 									}
 								?>
 								<tr class="registration-data-row" data-registration-id="<?php echo (int) $registration['id']; ?>" data-uploaded="<?php echo html_escape($registration['created_at'] ?? ''); ?>">

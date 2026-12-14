@@ -229,8 +229,8 @@
 	function confirmDeleteRecord(id) {
 		showConfirm({
 			title: t('common_confirm_delete_title'),
-			message: 'Are you sure you want to delete this record?',
-			confirmLabel: 'Delete',
+			message: t('common_are_you_sure'),
+			confirmLabel: t('common_delete'),
 			size: 'sm',
 		})
 			.then(function () {

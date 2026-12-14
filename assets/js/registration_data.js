@@ -191,14 +191,14 @@
 		const key = String(status || '').toLowerCase();
 
 		if (key === 'processing') {
-			return 'processing';
+			return t('reg_status_processing');
 		}
 
 		if (key === 'completed' || key === 'saved' || key === 'done') {
-			return 'completed';
+			return t('reg_status_completed');
 		}
 
-		return 'uploaded';
+		return t('reg_status_uploaded');
 	}
 
 	function userOptions(accountId) {

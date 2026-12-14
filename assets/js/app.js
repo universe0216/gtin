@@ -72,11 +72,38 @@
 		settings.headers = mergeHeaders(settings.headers);
 
 		return fetch(url, settings).then(function (response) {
+			if (response.redirected && /\/login(?:\?|$)/.test(response.url || '')) {
+				window.location.assign(response.url);
+				return new Promise(function () {});
+			}
+
+			const type = response.headers.get('content-type') || '';
+
+			if (type.indexOf('json') === -1) {
+				return {
+					ok: false,
+					status: response.status,
+					data: {
+						success: false,
+						message: t('common_request_failed'),
+					},
+				};
+			}
+
 			return response.json().then(function (data) {
 				return {
 					ok: response.ok,
 					status: response.status,
 					data: data,
+				};
+			}).catch(function () {
+				return {
+					ok: false,
+					status: response.status,
+					data: {
+						success: false,
+						message: t('common_request_failed'),
+					},
 				};
 			});
 		});

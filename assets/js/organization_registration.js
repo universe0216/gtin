@@ -21,6 +21,20 @@
 	const tabData = new Map();
 	const tabGrids = new Map();
 
+	function registrationStatusLabel(status) {
+		const key = String(status || '').toLowerCase();
+
+		if (key === 'processing') {
+			return t('reg_status_processing');
+		}
+
+		if (key === 'completed' || key === 'saved' || key === 'done') {
+			return t('reg_status_completed');
+		}
+
+		return t('reg_status_uploaded');
+	}
+
 	function registerTabData(tab) {
 		if (tab && tab.organization_registration_id !== undefined) {
 			tabData.set(String(tab.organization_registration_id), tab);
@@ -132,7 +146,7 @@
 				'<button type="button" class="procedure-tab-nav-close org-registration-tab-delete-btn"' +
 					' data-organization-registration-id="' + tab.organization_registration_id + '"' +
 					' data-file-name="' + escapeAttr(tab.file_name) + '"' +
-					' aria-label="Stop registration" data-mdb-ripple-init>' +
+					' aria-label="' + escapeAttr(t('reg_org_stop_label')) + '" data-mdb-ripple-init>' +
 					'<i class="fas fa-times" aria-hidden="true"></i>' +
 				'</button>' +
 			'</div>' +
@@ -145,15 +159,15 @@
 			'aria-labelledby="org-registration-tab-' + tab.organization_registration_id + '-tab" ' +
 			'data-organization-registration-id="' + tab.organization_registration_id + '">' +
 			'<div class="procedure-tab-meta d-flex flex-wrap gap-3 mb-3 small text-muted align-items-center">' +
-				'<span><strong>Procedure #:</strong> ' + escapeHtml(tab.procedure_number) + '</span>' +
-				'<span><strong>Organization:</strong> ' + escapeHtml(tab.organization_name || '') + '</span>' +
-				'<span><strong>Processor:</strong> ' + escapeHtml(tab.processor_name || '') + '</span>' +
-				'<span><strong>Status:</strong> ' + escapeHtml(tab.status || 'uploaded') + '</span>' +
-				'<span><strong>Uploaded:</strong> ' + escapeHtml(tab.created_at || '') + '</span>' +
+				'<span><strong>' + escapeHtml(t('reg_procedure')) + ':</strong> ' + escapeHtml(tab.procedure_number) + '</span>' +
+				'<span><strong>' + escapeHtml(t('reg_organization')) + ':</strong> ' + escapeHtml(tab.organization_name || '') + '</span>' +
+				'<span><strong>' + escapeHtml(t('reg_processor')) + ':</strong> ' + escapeHtml(tab.processor_name || '') + '</span>' +
+				'<span><strong>' + escapeHtml(t('reg_status')) + ':</strong> ' + escapeHtml(registrationStatusLabel(tab.status)) + '</span>' +
+				'<span><strong>' + escapeHtml(t('reg_uploaded')) + ':</strong> ' + escapeHtml(tab.created_at || '') + '</span>' +
 				'<button type="button" class="btn btn-sm btn-outline-danger ms-auto org-registration-tab-delete-btn"' +
 					' data-organization-registration-id="' + tab.organization_registration_id + '"' +
 					' data-file-name="' + escapeAttr(tab.file_name) + '" data-mdb-ripple-init>' +
-					'<i class="fas fa-trash me-1"></i> Delete' +
+					'<i class="fas fa-trash me-1"></i> ' + escapeHtml(t('common_delete')) +
 				'</button>' +
 			'</div>' +
 			buildTableHtml(tab) +

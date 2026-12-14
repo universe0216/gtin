@@ -234,11 +234,7 @@
 
 				event.preventDefault();
 
-				if (standardOptions.indexOf(text) === -1) {
-					standardOptions.push(text);
-					$host.jqxComboBox({ source: standardOptions.slice() });
-				}
-
+				rememberStandardOption(text);
 				$host.jqxComboBox('selectItem', text);
 				input.val('');
 			});
@@ -254,7 +250,7 @@
 		}
 
 		const $host = jQuery(standardHost);
-		$host.jqxComboBox('clearSelection');
+		const pending = [];
 
 		(values || []).forEach(function (value) {
 			const text = String(value || '').trim();
@@ -265,10 +261,41 @@
 
 			if (standardOptions.indexOf(text) === -1) {
 				standardOptions.push(text);
-				$host.jqxComboBox({ source: standardOptions.slice() });
+				pending.push(text);
 			}
+		});
 
-			$host.jqxComboBox('selectItem', text);
+		if (pending.length) {
+			$host.jqxComboBox({ source: standardOptions.slice() });
+		}
+
+		$host.jqxComboBox('clearSelection');
+
+		(values || []).forEach(function (value) {
+			const text = String(value || '').trim();
+
+			if (text) {
+				$host.jqxComboBox('selectItem', text);
+			}
+		});
+	}
+
+	function rememberStandardOption(text) {
+		if (!standardComboReady || !standardHost || !text) {
+			return;
+		}
+
+		const $host = jQuery(standardHost);
+
+		if (standardOptions.indexOf(text) !== -1) {
+			return;
+		}
+
+		const selected = getStandardNumbers();
+		standardOptions.push(text);
+		$host.jqxComboBox({ source: standardOptions.slice() });
+		selected.forEach(function (value) {
+			$host.jqxComboBox('selectItem', value);
 		});
 	}
 

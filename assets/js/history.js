@@ -256,25 +256,25 @@
 	function renderProcedureMeta(tab, elements) {
 		elements.titleEl.textContent = tab.file_name || '—';
 		elements.metaEl.innerHTML =
-			'<span><strong>Procedure #:</strong> ' + escapeHtml(tab.procedure_number) + '</span>' +
-			'<span><strong>Organization:</strong> ' + escapeHtml(tab.organization_name) + '</span>' +
-			'<span><strong>Processor:</strong> ' + escapeHtml(tab.processor_name) + '</span>' +
-			'<span><strong>Status:</strong> ' + escapeHtml(tab.status) + '</span>' +
-			'<span><strong>Uploaded:</strong> ' + escapeHtml(tab.created_at) + '</span>' +
-			'<span><strong>Products:</strong> ' + escapeHtml(tab.total_products) + '</span>';
-		elements.footerMetaEl.textContent = (tab.rows || []).length + ' item(s)';
+			'<span><strong>' + escapeHtml(t('reg_procedure')) + ':</strong> ' + escapeHtml(tab.procedure_number) + '</span>' +
+			'<span><strong>' + escapeHtml(t('reg_organization')) + ':</strong> ' + escapeHtml(tab.organization_name) + '</span>' +
+			'<span><strong>' + escapeHtml(t('reg_processor')) + ':</strong> ' + escapeHtml(tab.processor_name) + '</span>' +
+			'<span><strong>' + escapeHtml(t('reg_status')) + ':</strong> ' + escapeHtml(tab.status) + '</span>' +
+			'<span><strong>' + escapeHtml(t('reg_uploaded')) + ':</strong> ' + escapeHtml(tab.created_at) + '</span>' +
+			'<span><strong>' + escapeHtml(t('reg_products')) + ':</strong> ' + escapeHtml(tab.total_products) + '</span>';
+		elements.footerMetaEl.textContent = t('history_item_count', { count: (tab.rows || []).length });
 	}
 
 	function renderOrganizationMeta(tab, elements) {
 		elements.titleEl.textContent = tab.file_name || '—';
 		elements.metaEl.innerHTML =
-			'<span><strong>Procedure #:</strong> ' + escapeHtml(tab.procedure_number) + '</span>' +
-			'<span><strong>Organization:</strong> ' + escapeHtml(tab.organization_name) + '</span>' +
-			'<span><strong>Processor:</strong> ' + escapeHtml(tab.processor_name) + '</span>' +
-			'<span><strong>Status:</strong> ' + escapeHtml(tab.status) + '</span>' +
-			'<span><strong>Uploaded:</strong> ' + escapeHtml(tab.created_at) + '</span>' +
-			'<span><strong>Items:</strong> ' + escapeHtml(tab.total_items) + '</span>';
-		elements.footerMetaEl.textContent = (tab.rows || []).length + ' item(s)';
+			'<span><strong>' + escapeHtml(t('reg_procedure')) + ':</strong> ' + escapeHtml(tab.procedure_number) + '</span>' +
+			'<span><strong>' + escapeHtml(t('reg_organization')) + ':</strong> ' + escapeHtml(tab.organization_name) + '</span>' +
+			'<span><strong>' + escapeHtml(t('reg_processor')) + ':</strong> ' + escapeHtml(tab.processor_name) + '</span>' +
+			'<span><strong>' + escapeHtml(t('reg_status')) + ':</strong> ' + escapeHtml(tab.status) + '</span>' +
+			'<span><strong>' + escapeHtml(t('reg_uploaded')) + ':</strong> ' + escapeHtml(tab.created_at) + '</span>' +
+			'<span><strong>' + escapeHtml(t('col_total_items')) + ':</strong> ' + escapeHtml(tab.total_items) + '</span>';
+		elements.footerMetaEl.textContent = t('history_item_count', { count: (tab.rows || []).length });
 	}
 
 	function renderProcedureTable(tab, elements) {

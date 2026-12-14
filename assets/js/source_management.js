@@ -10,7 +10,7 @@
 	const sizeDiffRatio = Number(config.sizeDiffRatio) > 0 ? Number(config.sizeDiffRatio) : 0.2;
 	const $ = window.jQuery;
 
-	const treeHost = document.getElementById('sourceFileTree');
+	let treeHost = document.getElementById('sourceFileTree');
 	const emptyEl = document.getElementById('sourceDetailEmpty');
 	const folderEl = document.getElementById('sourceFolderContent');
 	const contentEl = document.getElementById('sourceDetailContent');
@@ -60,11 +60,27 @@
 
 	function initTree(source, selectValue) {
 		treeSource = source || [];
-		const $tree = $(treeHost);
 
-		if ($tree.data('jqxTree')) {
-			$tree.jqxTree('destroy');
+		if (!treeHost) {
+			return;
 		}
+
+		const $existing = $(treeHost);
+
+		if ($existing.data('jqxTree')) {
+			const parent = treeHost.parentNode;
+			const next = treeHost.nextSibling;
+			$existing.jqxTree('destroy');
+			treeHost = document.createElement('div');
+			treeHost.id = 'sourceFileTree';
+			treeHost.className = 'source-file-tree';
+
+			if (parent) {
+				parent.insertBefore(treeHost, next);
+			}
+		}
+
+		const $tree = $(treeHost);
 
 		$tree.jqxTree({
 			source: mapTreeNodes(treeSource),
