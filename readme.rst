@@ -7,5 +7,6 @@ php -S 127.0.0.1:8002 router.php
 username: admin
 password: 123456
 
-Barcode images need the PHP gd extension. If those images fail, uncomment
-``extension=gd`` in php.ini.
+CodeIgniter needs the intl and mbstring extensions. Spreadsheet import
+needs zip, and barcode images need gd. In php.ini, uncomment
+``extension=intl``, ``extension=zip``, and ``extension=gd``.
