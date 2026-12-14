@@ -25,10 +25,8 @@ use CodeIgniter\HotReloader\HotReloader;
  */
 
 Events::on('pre_system', static function (): void {
-    if (! class_exists('CI_Controller', false)) {
-        class_alias(\App\Legacy\CI_Controller::class, 'CI_Controller');
-        class_alias(\App\Legacy\CI_Model::class, 'CI_Model');
-    }
+    class_exists(\App\Legacy\CI_Controller::class);
+    class_exists(\App\Legacy\CI_Model::class);
 
     if (ENVIRONMENT !== 'testing') {
         $value = ini_get('zlib.output_compression');

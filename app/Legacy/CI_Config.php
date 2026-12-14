@@ -9,20 +9,16 @@ class CI_Config
 
     public function loadMain(): void
     {
-        $config = [];
-        include CI3_APPPATH.'config/config.php';
-        $this->items = $config;
-
         $language = $_COOKIE['site_lang'] ?? 'english';
         if (! in_array($language, ['english', 'chinese'], true)) {
             $language = 'english';
         }
-        $this->items['language'] = $language;
+        $this->items = ['language' => $language];
     }
 
     public function load($file = '', $use_sections = false, $fail_gracefully = false)
     {
-        $path = CI3_APPPATH.'config/'.$file.'.php';
+        $path = APPPATH.'Config/AppData/'.$file.'.php';
         if (! is_file($path)) {
             if ($fail_gracefully) {
                 return false;

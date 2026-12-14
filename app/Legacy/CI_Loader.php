@@ -47,7 +47,7 @@ class CI_Loader
         }
 
         $class = ucfirst($model);
-        $path = CI3_APPPATH.'models/'.$class.'.php';
+        $path = APPPATH.'Models/'.$class.'.php';
         if (! is_file($path)) {
             show_error('Unable to locate the model you have specified: '.$model);
         }
@@ -96,7 +96,7 @@ class CI_Loader
         }
 
         $class = ucfirst($library);
-        $path = CI3_APPPATH.'libraries/'.$class.'.php';
+        $path = APPPATH.'Libraries/'.$class.'.php';
         if (! is_file($path)) {
             show_error('Unable to load the requested class: '.$library);
         }
@@ -122,7 +122,7 @@ class CI_Loader
                 'url', 'form', 'file', 'download', 'language', 'html', 'security',
             ];
             if (! in_array($helper, $builtin, true)) {
-                $path = CI3_APPPATH.'helpers/'.$helper.'_helper.php';
+                $path = APPPATH.'Helpers/'.$helper.'_helper.php';
                 if (is_file($path)) {
                     require_once $path;
                 }
@@ -135,7 +135,7 @@ class CI_Loader
     public function view($view, $vars = [], $return = false)
     {
         $view = str_replace(['..', '\\'], ['', '/'], (string) $view);
-        $file = CI3_APPPATH.'views/'.$view.'.php';
+        $file = APPPATH.'Views/'.$view.'.php';
 
         return (new CI_View())->render($file, is_array($vars) ? $vars : [], (bool) $return);
     }

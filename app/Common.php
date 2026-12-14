@@ -1,7 +1,7 @@
 <?php
 
 /**
- * CodeIgniter 3 function names used by the existing application.
+ * Helpers the registry controllers and views call directly.
  * Loaded before the framework's Common.php so these definitions win.
  */
 

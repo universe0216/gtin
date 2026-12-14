@@ -1,7 +1,7 @@
 PHP 8.2 or newer, CodeIgniter 4.7.
 
-## run the server
-php -S 127.0.0.1:8002 router.php
+## run under XAMPP
+Start Apache in the XAMPP control panel, then open http://localhost/gtin/
 
 ## admin
 username: admin

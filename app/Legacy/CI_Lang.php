@@ -12,7 +12,7 @@ class CI_Lang
         $idiom = $lang !== '' ? $lang : (string) (CI_Controller::instance()->config->item('language') ?: 'english');
 
         foreach ((array) $files as $file) {
-            $path = CI3_APPPATH.'language/'.$idiom.'/'.$file.'_lang.php';
+            $path = APPPATH.'Language/'.$idiom.'/'.$file.'_lang.php';
             if (! is_file($path)) {
                 continue;
             }

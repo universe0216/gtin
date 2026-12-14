@@ -29,3 +29,7 @@ class CI_Model
         return isset($controller->{$key});
     }
 }
+
+if (! class_exists('CI_Model', false)) {
+    class_alias(__NAMESPACE__.'\\CI_Model', 'CI_Model');
+}

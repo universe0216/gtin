@@ -27,9 +27,9 @@ class Database extends Config
     public array $default = [
         'DSN'          => '',
         'hostname'     => 'localhost',
-        'username'     => '',
-        'password'     => '',
-        'database'     => '',
+        'username'     => 'root',
+        'password'     => '123456',
+        'database'     => 'national_gs1_registry',
         'DBDriver'     => 'MySQLi',
         'DBPrefix'     => '',
         'pConnect'     => false,
@@ -158,12 +158,7 @@ class Database extends Config
     //    ];
 
     /**
-     * This database connection is used when running PHPUnit database tests.
-     *
-     * @var array<string, mixed>
-     */
-    /**
-     * Legacy goods_schema connection used by the data-transfer tool.
+     * goods_schema connection used by the data-transfer tool.
      *
      * @var array<string, mixed>
      */
@@ -171,7 +166,7 @@ class Database extends Config
         'DSN'          => '',
         'hostname'     => 'localhost',
         'username'     => 'root',
-        'password'     => '',
+        'password'     => '123456',
         'database'     => 'goods_schema',
         'DBDriver'     => 'MySQLi',
         'DBPrefix'     => '',
@@ -226,67 +221,8 @@ class Database extends Config
     {
         parent::__construct();
 
-        $db = [];
-        $active_group = 'default';
-        $query_builder = true;
-        $databaseFile = CI3_APPPATH.'config'.DIRECTORY_SEPARATOR.'database.php';
-        if (is_file($databaseFile)) {
-            include $databaseFile;
-            foreach ($db as $group => $settings) {
-                if (! property_exists($this, $group)) {
-                    continue;
-                }
-                $this->{$group} = array_merge($this->{$group}, $this->mapLegacy($settings));
-            }
-            if (is_string($active_group) && $active_group !== '') {
-                $this->defaultGroup = $active_group;
-            }
-        }
-
-        // Ensure that we always set the database group to 'tests' if
-        // we are currently running an automated test suite, so that
-        // we don't overwrite live data on accident.
         if (ENVIRONMENT === 'testing') {
             $this->defaultGroup = 'tests';
         }
-    }
-
-    /**
-     * @param array<string, mixed> $settings
-     *
-     * @return array<string, mixed>
-     */
-    private function mapLegacy(array $settings): array
-    {
-        $driver = strtolower((string) ($settings['dbdriver'] ?? 'mysqli'));
-        $drivers = [
-            'mysqli' => 'MySQLi',
-            'mysql'  => 'MySQLi',
-            'pdo'    => 'MySQLi',
-            'sqlite3'=> 'SQLite3',
-            'postgre'=> 'Postgre',
-            'sqlsrv' => 'SQLSRV',
-        ];
-
-        return [
-            'DSN'          => (string) ($settings['dsn'] ?? ''),
-            'hostname'     => (string) ($settings['hostname'] ?? 'localhost'),
-            'username'     => (string) ($settings['username'] ?? ''),
-            'password'     => (string) ($settings['password'] ?? ''),
-            'database'     => (string) ($settings['database'] ?? ''),
-            'DBDriver'     => $drivers[$driver] ?? 'MySQLi',
-            'DBPrefix'     => (string) ($settings['dbprefix'] ?? ''),
-            'pConnect'     => (bool) ($settings['pconnect'] ?? false),
-            'DBDebug'      => (bool) ($settings['db_debug'] ?? true),
-            'charset'      => (string) ($settings['char_set'] ?? 'utf8'),
-            'DBCollat'     => (string) ($settings['dbcollat'] ?? 'utf8_general_ci'),
-            'swapPre'      => (string) ($settings['swap_pre'] ?? ''),
-            'encrypt'      => $settings['encrypt'] ?? false,
-            'compress'     => (bool) ($settings['compress'] ?? false),
-            'strictOn'     => (bool) ($settings['stricton'] ?? false),
-            'failover'     => $settings['failover'] ?? [],
-            'port'         => (int) ($settings['port'] ?? 3306),
-            'numberNative' => false,
-        ];
     }
 }

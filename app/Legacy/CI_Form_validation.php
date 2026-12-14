@@ -28,7 +28,7 @@ class CI_Form_validation
         ];
 
         $idiom = (string) (CI_Controller::instance()->config->item('language') ?: 'english');
-        $path = CI3_APPPATH.'language/'.$idiom.'/form_validation_lang.php';
+        $path = APPPATH.'Language/'.$idiom.'/form_validation_lang.php';
         if (is_file($path)) {
             $lang = [];
             include $path;

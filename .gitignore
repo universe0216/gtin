@@ -1,19 +1,13 @@
 .DS_Store
 
-application/cache/*
-!application/cache/index.html
-
-application/logs/*
-!application/logs/index.html
-
 writable/cache/*
+writable/data_patch/*
+!writable/data_patch/index.html
 writable/logs/*
 writable/session/*
 writable/debugbar/*
 writable/uploads/*
 !writable/**/index.html
-
-!application/*/.htaccess
 
 composer.lock
 tests/mocks/database/ci_test.sqlite

@@ -3,7 +3,7 @@
 namespace App\Legacy;
 
 #[\AllowDynamicProperties]
-class CI_Controller
+class CI_Controller extends \CodeIgniter\Controller
 {
     public CI_Loader $load;
     public CI_Input $input;
@@ -39,6 +39,23 @@ class CI_Controller
         return self::$instance;
     }
 
+    public function _remap($method, ...$params)
+    {
+        if (! is_string($method) || $method === '' || str_starts_with($method, '_') || ! method_exists($this, $method)) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $reflection = new \ReflectionMethod($this, $method);
+        if (! $reflection->isPublic()) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $this->router->setMethod($method);
+        $args = array_slice($params, 0, $reflection->getNumberOfParameters());
+
+        return $reflection->invokeArgs($this, $args);
+    }
+
     public function __construct()
     {
         self::$instance = $this;
@@ -49,45 +66,34 @@ class CI_Controller
         $this->lang = new CI_Lang();
         $this->uri = new CI_URI();
         $this->router = new CI_Router();
-        $this->router->setClass(self::$prepared['class']);
-        $this->router->setMethod(self::$prepared['method']);
-        $this->uri->setString(self::$prepared['uri']);
+        $this->router->setClass(strtolower((new \ReflectionClass($this))->getShortName()));
+        $this->router->setMethod(self::$prepared['method'] !== '' ? self::$prepared['method'] : 'index');
+        $this->uri->setString($this->requestPath());
         $this->config->loadMain();
         $this->load->database();
         $this->session = new CI_Session();
         $this->applyAutoload();
     }
 
+    private function requestPath(): string
+    {
+        $path = trim(service('request')->getPath(), '/');
+        $index = trim((string) config(\Config\App::class)->indexPage, '/');
+        if ($index !== '' && ($path === $index || str_starts_with($path, $index.'/'))) {
+            $path = $path === $index ? '' : substr($path, strlen($index) + 1);
+        }
+
+        return $path;
+    }
+
     private function applyAutoload(): void
     {
-        $autoload = [];
-        include CI3_APPPATH.'config/autoload.php';
-
-        if (! empty($autoload['helper'])) {
-            $this->load->helper($autoload['helper']);
-        }
-
-        if (! empty($autoload['language'])) {
-            $this->lang->load($autoload['language']);
-        }
-
-        if (! empty($autoload['config'])) {
-            foreach ($autoload['config'] as $file) {
-                $this->config->load($file);
-            }
-        }
-
-        if (! empty($autoload['libraries'])) {
-            foreach ($autoload['libraries'] as $library) {
-                if ($library === 'database' || $library === 'session') {
-                    continue;
-                }
-                $this->load->library($library);
-            }
-        }
-
-        if (! empty($autoload['model'])) {
-            $this->load->model($autoload['model']);
-        }
+        $this->load->helper(['url', 'form', 'language', 'i18n', 'barcode', 'currency']);
+        $this->lang->load('app');
+        $this->load->library('auth');
     }
+}
+
+if (! class_exists('CI_Controller', false)) {
+    class_alias(__NAMESPACE__.'\\CI_Controller', 'CI_Controller');
 }

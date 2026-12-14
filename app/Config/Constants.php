@@ -118,16 +118,3 @@ if (! defined('EXIT__AUTO_MAX')) {
     define('EXIT__AUTO_MAX', 125); // highest automatically-assigned error code
 }
 
-/*
- | The existing application still lives in /application and refers to
- | that directory. CodeIgniter 4 uses APPPATH for /app.
- */
-if (! defined('CI3_APPPATH')) {
-    define('CI3_APPPATH', ROOTPATH.'application'.DIRECTORY_SEPARATOR);
-}
-if (! defined('BASEPATH')) {
-    define('BASEPATH', SYSTEMPATH);
-}
-if (! defined('VIEWPATH')) {
-    define('VIEWPATH', CI3_APPPATH.'views'.DIRECTORY_SEPARATOR);
-}
