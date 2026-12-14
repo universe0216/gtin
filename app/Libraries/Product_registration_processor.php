@@ -81,14 +81,14 @@ class Product_registration_processor {
 
 	protected function process_single_zip($file, $month_dir, $account_id)
 	{
-		$original_name = $file['name'];
+		$original_name = safe_upload_basename($file['name']);
 		$parsed = array(
 			'procedure_number'  => $file['procedure_number'],
 			'organization_name' => ! empty($file['organization_name'])
 				? $file['organization_name']
 				: $this->parse_organization_name($original_name),
 		);
-		$folder_name = $parsed['procedure_number'].'_'.$parsed['organization_name'];
+		$folder_name = safe_path_segment($parsed['procedure_number'].'_'.$parsed['organization_name']);
 		$registration_dir = $month_dir.$folder_name.DIRECTORY_SEPARATOR;
 		$this->ensure_directory($registration_dir);
 
@@ -324,6 +324,12 @@ class Product_registration_processor {
 		if ($zip->open($zip_path) !== TRUE)
 		{
 			throw new RuntimeException(app_line('upload_zip_open'));
+		}
+
+		if ( ! zip_entries_are_safe($zip))
+		{
+			$zip->close();
+			throw new RuntimeException(app_line('upload_zip_extract'));
 		}
 
 		if ( ! $zip->extractTo($destination))

@@ -109,6 +109,7 @@ class Product_model extends Basic_model {
 		'products.barcode_1d',
 		'products.barcode_2d',
 		'products.package_type',
+		'products.processor_name',
 		'organizations.name',
 	);
 	protected $sortable_columns = array(

@@ -32,6 +32,13 @@ class Location_model extends Basic_model {
 			->count_all_results($this->table);
 	}
 
+	public function count_organizations($id)
+	{
+		return (int) $this->db
+			->where('location_id', (int) $id)
+			->count_all_results('organizations');
+	}
+
 	public function next_sort_order($parent_id)
 	{
 		$this->db->select_max('sort_order', 'max_order');

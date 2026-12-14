@@ -17,6 +17,7 @@ class Registration_data extends \App\Core\AuthenticatedController {
 		$this->load->model('product_registration_model');
 		$this->load->model('product_registration_item_model');
 		$this->load->model('account_model');
+		$this->auth->require_admin();
 	}
 
 	public function index()
@@ -150,15 +151,12 @@ class Registration_data extends \App\Core\AuthenticatedController {
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
 		}
 
-		if ( ! empty($registration['storage_path']))
-		{
-			$storage_dir = FCPATH.str_replace('/', DIRECTORY_SEPARATOR, $registration['storage_path']);
+		$storage_dir = storage_directory($registration['storage_path'] ?? '');
 
-			if (is_dir($storage_dir))
-			{
-				delete_files($storage_dir, TRUE);
-				@rmdir($storage_dir);
-			}
+		if ($storage_dir !== NULL)
+		{
+			delete_files($storage_dir, TRUE);
+			@rmdir($storage_dir);
 		}
 
 		if ( ! $this->product_registration_model->delete($id))

@@ -100,15 +100,22 @@ class Organization_registration extends \App\Core\AuthenticatedController {
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
 		}
 
-		if ( ! empty($registration['storage_path']))
-		{
-			$storage_dir = FCPATH.str_replace('/', DIRECTORY_SEPARATOR, $registration['storage_path']);
+		$user = $this->auth->user();
 
-			if (is_dir($storage_dir))
-			{
-				delete_files($storage_dir, TRUE);
-				@rmdir($storage_dir);
-			}
+		if ((int) ($registration['account_id'] ?? 0) !== (int) ($user['id'] ?? 0))
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('reg_not_assigned'),
+			), 403);
+		}
+
+		$storage_dir = storage_directory($registration['storage_path'] ?? '');
+
+		if ($storage_dir !== NULL)
+		{
+			delete_files($storage_dir, TRUE);
+			@rmdir($storage_dir);
 		}
 
 		if ( ! $this->organization_registration_model->delete($id))

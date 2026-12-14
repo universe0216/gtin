@@ -76,6 +76,7 @@ class Account_model extends CI_Model {
 			->where('accounts.is_active', 1)
 			->group_start()
 				->where('accounts.is_admin', 1)
+				->or_where('accounts.is_superadmin', 1)
 				->or_where('account_permissions.permission', 'product.edit')
 			->group_end()
 			->order_by('accounts.full_name', 'ASC')
@@ -136,6 +137,26 @@ class Account_model extends CI_Model {
 		}
 
 		return TRUE;
+	}
+
+	public function count_delete_blockers($id)
+	{
+		$id = (int) $id;
+		$tables = array(
+			'product_registrations',
+			'organization_registrations',
+			'source_file_history',
+		);
+		$total = 0;
+
+		foreach ($tables as $table)
+		{
+			$total += (int) $this->db
+				->where('account_id', $id)
+				->count_all_results($table);
+		}
+
+		return $total;
 	}
 
 	public function delete($id)

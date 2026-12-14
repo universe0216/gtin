@@ -4,7 +4,7 @@ class Source_manager {
 
 	protected $CI;
 	protected $allowed_roots = array(
-		'application',
+		'app',
 		'assets/js',
 		'assets/css',
 	);

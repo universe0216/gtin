@@ -2,6 +2,19 @@
 $CI =& get_instance();
 $nav_active = $nav_active ?? '';
 $auth_user = $CI->auth->user();
+$nav_item_visible = function ($item) use ($CI) {
+	if ( ! empty($item['admin']) && ! $CI->auth->is_admin())
+	{
+		return FALSE;
+	}
+
+	if (isset($item['permission']) && ! $CI->auth->can($item['permission']))
+	{
+		return FALSE;
+	}
+
+	return TRUE;
+};
 
 $admin_children = array(
 	'admin'               => array('label' => app_line('nav_accounts'), 'url' => site_url('admin')),
@@ -21,7 +34,7 @@ $developer_children = array(
 $production_children = array(
 	'products'              => array('label' => app_line('nav_list_productions'), 'url' => site_url('products'), 'permission' => 'product.view'),
 	'product_registration'  => array('label' => app_line('nav_register_products'), 'url' => site_url('product_registration')),
-	'registration_data'     => array('label' => app_line('nav_manage_processing_data'), 'url' => site_url('registration_data')),
+	'registration_data'     => array('label' => app_line('nav_manage_processing_data'), 'url' => site_url('registration_data'), 'admin' => TRUE),
 );
 
 $organization_children = array(
@@ -74,7 +87,7 @@ $show_superadmin = $CI->auth->is_superadmin();
 				<?php
 					$show_productions = FALSE;
 					foreach ($production_children as $item) {
-						if ( ! isset($item['permission']) || $CI->auth->can($item['permission'])) {
+						if ($nav_item_visible($item)) {
 							$show_productions = TRUE;
 							break;
 						}
@@ -92,7 +105,7 @@ $show_superadmin = $CI->auth->is_superadmin();
 					><?php echo html_escape(app_line('nav_productions')); ?></a>
 					<ul class="dropdown-menu dropdown-menu-dark app-dropdown" aria-labelledby="productionsDropdown">
 						<?php foreach ($production_children as $key => $item): ?>
-							<?php if ( ! isset($item['permission']) || $CI->auth->can($item['permission'])): ?>
+							<?php if ($nav_item_visible($item)): ?>
 							<li>
 								<a
 									class="dropdown-item<?php echo ($nav_active === $key) ? ' active' : ''; ?>"

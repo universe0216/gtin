@@ -168,6 +168,14 @@ class Admin extends \App\Core\AuthenticatedController {
 			), 403);
 		}
 
+		if ($this->account_model->count_delete_blockers($id) > 0)
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('admin_delete_in_use'),
+			), 422);
+		}
+
 		if ( ! $this->account_model->delete($id))
 		{
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('admin_delete_failed')), 500);
@@ -221,9 +229,9 @@ class Admin extends \App\Core\AuthenticatedController {
 		$data = array(
 			'username'        => $this->input->post('username'),
 			'full_name'       => $this->input->post('full_name'),
-			'is_admin'        => $this->input->post('is_admin') ? 1 : 0,
+			'is_admin'        => $this->posted_flag('is_admin'),
 			'is_superadmin'   => 0,
-			'is_active'       => $this->input->post('is_active') ? 1 : 0,
+			'is_active'       => $this->posted_flag('is_active'),
 		);
 
 		$password = $this->input->post('password');
@@ -238,7 +246,7 @@ class Admin extends \App\Core\AuthenticatedController {
 
 	protected function collect_permissions()
 	{
-		if ($this->input->post('is_admin'))
+		if ($this->posted_flag('is_admin'))
 		{
 			return array();
 		}
@@ -246,5 +254,12 @@ class Admin extends \App\Core\AuthenticatedController {
 		$permissions = $this->input->post('permissions');
 
 		return is_array($permissions) ? array_values($permissions) : array();
+	}
+
+	protected function posted_flag($field)
+	{
+		$value = $this->input->post($field);
+
+		return $value === 1 || $value === TRUE || (string) $value === '1' ? 1 : 0;
 	}
 }

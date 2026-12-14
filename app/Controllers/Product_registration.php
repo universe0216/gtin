@@ -174,6 +174,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
 		}
 
+		$denied = $this->guard_assigned_registration($registration);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
+		}
+
 		if ($this->input->post('update_reason'))
 		{
 			if ($item['status'] !== 'rejected')
@@ -269,6 +276,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 		if ( ! $registration)
 		{
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
+		}
+
+		$denied = $this->guard_assigned_registration($registration);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
 		}
 
 		$was_rejected = $item['status'] === 'rejected';
@@ -376,6 +390,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
 		}
 
+		$denied = $this->guard_assigned_registration($registration);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
+		}
+
 		$info_json = $this->clear_barcode_cells($item['info']);
 
 		if ( ! $this->product_registration_item_model->update($id, array(
@@ -426,6 +447,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 		if ( ! $registration)
 		{
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
+		}
+
+		$denied = $this->guard_assigned_registration($registration);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
 		}
 
 		$items = $this->product_registration_item_model->get_by_product_registration($registration['id']);
@@ -491,6 +519,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 		if ( ! $registration)
 		{
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
+		}
+
+		$denied = $this->guard_assigned_registration($registration);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
 		}
 
 		$field_columns = array(
@@ -649,6 +684,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
 		}
 
+		$denied = $this->guard_assigned_registration($registration, TRUE);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
+		}
+
 		$barcode = trim((string) $this->input->post('barcode_1d', FALSE));
 		$type = trim((string) $this->input->post('barcode_1d_type', FALSE));
 		$info = $this->item_info($item);
@@ -709,6 +751,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 		if ( ! $registration)
 		{
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
+		}
+
+		$denied = $this->guard_assigned_registration($registration);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
 		}
 
 		$barcode_type = trim((string) $this->input->post('barcode_1d_type', FALSE));
@@ -863,6 +912,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
 		}
 
+		$denied = $this->guard_assigned_registration($registration);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
+		}
+
 		$items = $this->product_registration_item_model->get_by_product_registration($registration['id']);
 		$step = $this->auto_process_step($registration, $items);
 
@@ -885,6 +941,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 		if ( ! $registration)
 		{
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
+		}
+
+		$denied = $this->guard_assigned_registration($registration);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
 		}
 
 		if ($registration['status'] === 'completed')
@@ -1066,6 +1129,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
 		}
 
+		$denied = $this->guard_assigned_registration($registration, TRUE);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
+		}
+
 		if (strcasecmp((string) $registration['status'], 'completed') !== 0)
 		{
 			return $this->json_response(array(
@@ -1150,6 +1220,14 @@ class Product_registration extends \App\Core\AuthenticatedController {
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_send_forbidden')), 403);
 		}
 
+		if (strcasecmp((string) $registration['status'], 'completed') === 0)
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('reg_completed_locked'),
+			), 422);
+		}
+
 		$account_id = (int) $this->input->post('account_id');
 		$this->load->model('account_model');
 		$target = $this->account_model->get($account_id);
@@ -1226,6 +1304,31 @@ class Product_registration extends \App\Core\AuthenticatedController {
 		));
 	}
 
+	protected function guard_assigned_registration($registration, $allow_completed = FALSE)
+	{
+		$user = $this->auth->user();
+		$assigned = is_array($registration)
+			&& (int) ($registration['account_id'] ?? 0) === (int) ($user['id'] ?? 0);
+
+		if ( ! $assigned)
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('reg_not_assigned'),
+			), 403);
+		}
+
+		if ( ! $allow_completed && strcasecmp((string) ($registration['status'] ?? ''), 'completed') === 0)
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('reg_completed_locked'),
+			), 422);
+		}
+
+		return NULL;
+	}
+
 	public function delete($id = NULL)
 	{
 		if ($this->input->method(TRUE) !== 'POST')
@@ -1238,6 +1341,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 		if ( ! $registration)
 		{
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
+		}
+
+		$denied = $this->guard_assigned_registration($registration);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
 		}
 
 		$this->db->set('account_id', NULL);
@@ -2182,6 +2292,13 @@ class Product_registration extends \App\Core\AuthenticatedController {
 		if ( ! $registration)
 		{
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('reg_not_found')), 404);
+		}
+
+		$denied = $this->guard_assigned_registration($registration);
+
+		if ($denied !== NULL)
+		{
+			return $denied;
 		}
 
 		$item_id = (int) $this->input->post('item_id');

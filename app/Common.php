@@ -202,3 +202,73 @@ if (! function_exists('delete_files')) {
         return true;
     }
 }
+
+if (! function_exists('safe_upload_basename')) {
+    function safe_upload_basename($name)
+    {
+        $name = str_replace('\\', '/', (string) $name);
+        $name = basename($name);
+        $name = str_replace("\0", '', $name);
+
+        return $name !== '' ? $name : 'upload.zip';
+    }
+}
+
+if (! function_exists('safe_path_segment')) {
+    function safe_path_segment($name)
+    {
+        $name = str_replace(array("\0", '/', '\\', ':'), '', (string) $name);
+        $name = preg_replace('/\s+/u', ' ', $name);
+        $name = trim((string) $name, ". \t");
+
+        return $name !== '' ? $name : 'registration';
+    }
+}
+
+if (! function_exists('storage_directory')) {
+    function storage_directory($relative)
+    {
+        $relative = str_replace('\\', '/', (string) $relative);
+        $relative = ltrim($relative, '/');
+
+        if ($relative === '' || strpos($relative, 'storage/') !== 0 || strpos($relative, '..') !== false) {
+            return null;
+        }
+
+        $base = realpath(FCPATH.'storage');
+
+        if ($base === false) {
+            return null;
+        }
+
+        $target = FCPATH.str_replace('/', DIRECTORY_SEPARATOR, $relative);
+        $real = realpath($target);
+
+        if ($real === false || ! is_dir($real)) {
+            return null;
+        }
+
+        $prefix = rtrim($base, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
+
+        if (strpos($real, $prefix) !== 0) {
+            return null;
+        }
+
+        return $real;
+    }
+}
+
+if (! function_exists('zip_entries_are_safe')) {
+    function zip_entries_are_safe($zip)
+    {
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
+
+            if ($name === '' || preg_match('#(^|/)\.\.(/|$)#', $name) || $name[0] === '/' || preg_match('#^[A-Za-z]:#', $name)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

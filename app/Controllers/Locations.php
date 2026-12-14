@@ -170,6 +170,14 @@ class Locations extends \App\Core\BasicController {
 			), 422);
 		}
 
+		if ($this->model->count_organizations($id) > 0)
+		{
+			return $this->json_response(array(
+				'success' => FALSE,
+				'message' => app_line('location_in_use'),
+			), 422);
+		}
+
 		if ( ! $this->model->delete($id))
 		{
 			return $this->json_response(array('success' => FALSE, 'message' => app_line('common_failed_delete')), 500);
