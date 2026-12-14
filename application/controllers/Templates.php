@@ -12,7 +12,7 @@ class Templates extends AuthenticatedController {
 	{
 		parent::__construct();
 		$this->load->helper('url');
-		$this->auth->require_admin();
+		$this->auth->require_superadmin();
 	}
 
 	public function index()

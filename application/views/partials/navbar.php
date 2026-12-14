@@ -7,17 +7,17 @@ $auth_user = $CI->auth->user();
 
 $admin_children = array(
 	'admin'               => array('label' => app_line('nav_accounts'), 'url' => site_url('admin')),
-	'settings'            => array('label' => app_line('nav_settings'), 'url' => site_url('settings')),
-	'templates'           => array('label' => app_line('nav_templates'), 'url' => site_url('templates')),
 	'messages'            => array('label' => app_line('nav_messages'), 'url' => site_url('messages')),
 	'locations'           => array('label' => app_line('nav_locations'), 'url' => site_url('locations')),
 	'categories'          => array('label' => app_line('nav_categories'), 'url' => site_url('categories')),
+);
+
+$developer_children = array(
+	'settings'            => array('label' => app_line('nav_settings'), 'url' => site_url('settings')),
+	'templates'           => array('label' => app_line('nav_templates'), 'url' => site_url('templates')),
 	'data_transfer'       => array('label' => app_line('nav_data_transfer'), 'url' => site_url('data_transfer')),
-	'source_management'   => array(
-		'label'       => app_line('nav_source_management'),
-		'url'         => site_url('source_management'),
-		'superadmin'  => TRUE,
-	),
+	'source_management'   => array('label' => app_line('nav_source_management'), 'url' => site_url('source_management')),
+	'tools_data_patch'    => array('label' => app_line('nav_data_patch'), 'url' => site_url('data_patch')),
 );
 
 $production_children = array(
@@ -41,29 +41,20 @@ $history_children = array(
 	'history_data_log'       => array('label' => app_line('nav_data_log'), 'url' => site_url('history/data_log'), 'admin' => TRUE),
 );
 
-$books_children = array(
-	'books_gtin_country_code' => array('label' => app_line('nav_gtin_country_code'), 'url' => site_url('books/gtin_country_code')),
-);
-
 $tools_children = array(
 	'tools_verify_checksum'    => array('label' => app_line('nav_verify_checksum'), 'url' => site_url('tools/verify_checksum')),
 	'tools_barcode_generator'  => array('label' => app_line('nav_barcode_generator'), 'url' => site_url('tools/barcode_generator')),
-	'tools_data_patch'         => array('label' => app_line('nav_data_patch'), 'url' => site_url('data_patch'), 'admin' => TRUE),
+	'books_gtin_country_code'  => array('label' => app_line('nav_gtin_country_code'), 'url' => site_url('books/gtin_country_code')),
 );
 
 $production_active = isset($production_children[$nav_active]);
 $organization_active = isset($organization_children[$nav_active]);
 $history_active = isset($history_children[$nav_active]);
-$books_active = isset($books_children[$nav_active]);
 $tools_active = isset($tools_children[$nav_active]);
+$developer_active = isset($developer_children[$nav_active]);
 $admin_active = isset($admin_children[$nav_active]);
 $show_admin = $CI->auth->is_admin();
 $show_superadmin = $CI->auth->is_superadmin();
-
-if ( ! $show_superadmin)
-{
-	unset($admin_children['source_management']);
-}
 ?>
 <nav class="navbar navbar-expand-lg navbar-dark app-navbar sticky-top">
 	<div class="container-fluid px-4">
@@ -183,26 +174,6 @@ if ( ! $show_superadmin)
 				</li>
 				<li class="nav-item dropdown">
 					<a
-						class="nav-link dropdown-toggle<?php echo $books_active ? ' active fw-semibold' : ''; ?>"
-						href="#"
-						id="booksDropdown"
-						role="button"
-						data-mdb-dropdown-init
-						aria-expanded="false"
-					><?php echo html_escape(app_line('nav_books')); ?></a>
-					<ul class="dropdown-menu dropdown-menu-dark app-dropdown" aria-labelledby="booksDropdown">
-						<?php foreach ($books_children as $key => $item): ?>
-							<li>
-								<a
-									class="dropdown-item<?php echo ($nav_active === $key) ? ' active' : ''; ?>"
-									href="<?php echo $item['url']; ?>"
-								><?php echo html_escape($item['label']); ?></a>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-				</li>
-				<li class="nav-item dropdown">
-					<a
 						class="nav-link dropdown-toggle<?php echo $tools_active ? ' active fw-semibold' : ''; ?>"
 						href="#"
 						id="toolsDropdown"
@@ -212,24 +183,37 @@ if ( ! $show_superadmin)
 					><?php echo html_escape(app_line('nav_tools')); ?></a>
 					<ul class="dropdown-menu dropdown-menu-dark app-dropdown" aria-labelledby="toolsDropdown">
 						<?php foreach ($tools_children as $key => $item): ?>
-							<?php
-								$tool_allowed = TRUE;
-								if ( ! empty($item['admin']))
-								{
-									$tool_allowed = $CI->auth->is_admin();
-								}
-							?>
-							<?php if ($tool_allowed): ?>
 							<li>
 								<a
 									class="dropdown-item<?php echo ($nav_active === $key) ? ' active' : ''; ?>"
 									href="<?php echo $item['url']; ?>"
 								><?php echo html_escape($item['label']); ?></a>
 							</li>
-							<?php endif; ?>
 						<?php endforeach; ?>
 					</ul>
 				</li>
+				<?php if ($show_superadmin): ?>
+					<li class="nav-item dropdown">
+						<a
+							class="nav-link dropdown-toggle<?php echo $developer_active ? ' active fw-semibold' : ''; ?>"
+							href="#"
+							id="developerDropdown"
+							role="button"
+							data-mdb-dropdown-init
+							aria-expanded="false"
+						><?php echo html_escape(app_line('nav_developer')); ?></a>
+						<ul class="dropdown-menu dropdown-menu-dark app-dropdown" aria-labelledby="developerDropdown">
+							<?php foreach ($developer_children as $key => $item): ?>
+								<li>
+									<a
+										class="dropdown-item<?php echo ($nav_active === $key) ? ' active' : ''; ?>"
+										href="<?php echo $item['url']; ?>"
+									><?php echo html_escape($item['label']); ?></a>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					</li>
+				<?php endif; ?>
 				<?php if ($show_admin): ?>
 					<li class="nav-item dropdown">
 						<a

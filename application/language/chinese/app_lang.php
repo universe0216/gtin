@@ -22,6 +22,7 @@ $lang['nav_tools'] = '工具';
 $lang['nav_verify_checksum'] = '校验位';
 $lang['nav_barcode_generator'] = '条码生成器';
 $lang['nav_data_patch'] = '数据补丁';
+$lang['nav_developer'] = '开发者';
 $lang['nav_admin'] = '管理';
 $lang['nav_accounts'] = '账户';
 $lang['nav_settings'] = '设置';

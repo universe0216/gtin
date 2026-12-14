@@ -22,6 +22,7 @@ $lang['nav_tools'] = 'Tools';
 $lang['nav_verify_checksum'] = 'Verify Checksum';
 $lang['nav_barcode_generator'] = 'Barcode Generator';
 $lang['nav_data_patch'] = 'Data patch';
+$lang['nav_developer'] = 'Developer';
 $lang['nav_admin'] = 'Admin';
 $lang['nav_accounts'] = 'Accounts';
 $lang['nav_settings'] = 'Settings';

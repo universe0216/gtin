@@ -10,7 +10,7 @@ class Settings extends AuthenticatedController {
 	{
 		parent::__construct();
 		$this->load->helper('url');
-		$this->auth->require_admin();
+		$this->auth->require_superadmin();
 		$this->load->model('settings_model');
 	}
 

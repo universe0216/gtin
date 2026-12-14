@@ -10,7 +10,7 @@ class Data_patch extends AuthenticatedController {
 	{
 		parent::__construct();
 		$this->load->helper('url');
-		$this->auth->require_admin();
+		$this->auth->require_superadmin();
 		$this->load->library('data_patch_exporter');
 		$this->data_patch_exporter->prepare_runtime();
 		$this->load->model('export_history_model');
@@ -116,7 +116,7 @@ class Data_patch extends AuthenticatedController {
 
 	public function download($id = NULL)
 	{
-		$this->auth->require_admin();
+		$this->auth->require_superadmin();
 		$file = $this->data_patch_exporter->download_path($id);
 
 		if ( ! $file)

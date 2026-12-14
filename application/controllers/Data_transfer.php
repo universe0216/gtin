@@ -10,7 +10,7 @@ class Data_transfer extends AuthenticatedController {
 	{
 		parent::__construct();
 		$this->load->helper('url');
-		$this->auth->require_admin();
+		$this->auth->require_superadmin();
 		$this->load->library('legacy_data_transfer');
 		$this->legacy_data_transfer->prepare_runtime();
 	}
